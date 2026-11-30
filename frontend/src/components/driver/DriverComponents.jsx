@@ -193,12 +193,13 @@ export function DriverHeader({query, onQueryChange, onSelectDestination, mapRead
 						<span className="rounded-full bg-[#e5f8ee] px-2.5 py-1 text-[11px] font-bold text-[#087548]">{priceLabel}</span>
 						<span className="rounded-full bg-[#e9edff] px-2.5 py-1 text-[11px] font-bold text-[#3f5dd7]"><svg aria-hidden="true" viewBox="0 0 24 24" className="mr-1 inline h-3.5 w-3.5 fill-none stroke-current stroke-[1.8]"><path d="M5 16.5h14l-1.3-6a2 2 0 0 0-2-1.5H8.3a2 2 0 0 0-2 1.5l-1.3 6Z"/><path d="M5 16.5v2h2v-2m10 0v2h2v-2M7 13h10M8 9l1-2h6l1 2"/><circle cx="8" cy="14.5" r=".8" fill="currentColor"/><circle cx="16" cy="14.5" r=".8" fill="currentColor"/></svg>{distanceLabel}</span>
 						{option.partner && <span className="rounded-full bg-[#eee8ff] px-2.5 py-1 text-[11px] font-bold text-[#6236bc]">♛ Parceiro</span>}
+						{option.source === "google" && <span className="rounded-full bg-[#f1f3f4] px-2.5 py-1 text-[11px] font-bold text-[#3c4043]">Google Maps · não parceiro</span>}
 					</div>
 				</button>
 				<div className="flex flex-wrap gap-2 px-3.5 pb-3.5 sm:px-4">
 					{option.partner && <a href={reservationHref} className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#7c3aed] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#6d28d9] focus:outline-none focus:ring-2 focus:ring-[#7c3aed] focus:ring-offset-2">Reservar vaga</a>}
 					<a href={option.googleMapsURI || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(option.name + " " + option.address)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#d9dee8] px-3 py-2 text-sm font-semibold text-[#34415c] hover:bg-[#f8fafc]">Ver no Google Maps ↗</a>
-					<button type="button" onClick={() => {setReportOpen(true); setReportError(""); setReportNotice("");}} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Denunciar</button>
+					{option.partner && <button type="button" onClick={() => {setReportOpen(true); setReportError(""); setReportNotice("");}} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Denunciar</button>}
 				</div>
 				{reportOpen && createPortal(<div className="fixed inset-0 z-[1000] grid place-items-center overflow-y-auto bg-[#101a31]/60 p-4" onMouseDown={event => {if (event.target === event.currentTarget) setReportOpen(false);}}>
 					<section role="dialog" aria-modal="true" aria-labelledby={`report-title-${option.id}`} className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
@@ -225,6 +226,7 @@ export function DriverHeader({query, onQueryChange, onSelectDestination, mapRead
 					{option.priceLevel === 0 && !option.hourlyRate && <p className="mt-2 text-xs text-[#526079]">Preço não informado pelo Google.</p>}
 					{option.place && <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs"><span className="text-[#526079]">Informações fornecidas pelo Google Maps</span><a href={option.googleMapsURI || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(option.name + " " + option.address)}`} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-[#1d2b52] px-3 py-2 font-semibold text-white transition hover:bg-[#2c4177]">Abrir no Google Maps ↗</a></div>}
 					{option.source === "database" && <p className="mt-3 text-xs text-[#758098]">Estacionamento carregado do banco de dados do FluxoPark.</p>}
+					{option.source === "google" && <p className="mt-3 text-xs text-[#758098]">Local encontrado no Google Maps; preço e disponibilidade devem ser confirmados diretamente com o estabelecimento. Este local não aceita reservas pelo FluxoPark.</p>}
 					{!option.place && option.source !== "database" && <p className="mt-3 text-xs text-[#758098]">Este resultado é de demonstração.</p>}
 				</div>}
 			</article>;

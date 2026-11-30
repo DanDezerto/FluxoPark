@@ -82,8 +82,9 @@ npm run dev
 
 > A API persiste no PostgreSQL usando Prisma. Para importar ou atualizar os
 > dados fictícios de `backend/db.json`, execute `npm run db:import --workspace backend`.
-> A tela de busca lista os estacionamentos do PostgreSQL; o Google Maps é
-> opcional para localizar o destino e calcular rotas.
+> A busca combina parceiros do PostgreSQL com estacionamentos do Google Places
+> próximos ao destino. A chave do Google Maps precisa estar configurada para
+> sugestões, busca de locais e cálculo de rotas.
 
 ### Ambiente de produção local
 
@@ -100,7 +101,8 @@ Depois, acesse:
 
 O motorista pode:
 
-- Buscar estacionamentos
+- Buscar um destino com sugestões de endereço
+- Ver estacionamentos parceiros do FluxoPark e locais próximos encontrados no Google Maps
 - Consultar vagas disponíveis
 - Reservar uma vaga por período
 - Informar dados do veículo
@@ -110,6 +112,10 @@ O motorista pode:
 
 ### Regras importantes
 
+- A busca usa o Google Places para localizar estacionamentos em até 4 km do destino e o Routes API para calcular rotas a pé.
+- Resultados do Google Maps são locais externos: preço e disponibilidade devem ser confirmados com o estabelecimento e eles não aceitam reservas pelo FluxoPark.
+- Somente estacionamentos parceiros cadastrados no FluxoPark podem ser reservados. A pesquisa considera no máximo dez resultados próximos para calcular rotas.
+- Cada pesquisa consulta o Places e pode calcular até dez rotas; o uso está sujeito às cotas e à cobrança do Google Cloud. Configure limites e alertas de orçamento.
 - A reserva exige que exista um veículo cadastrado.
 - O cálculo do valor considera as tags da vaga e o intervalo de permanência.
 - A duração máxima da reserva é de 24 horas.

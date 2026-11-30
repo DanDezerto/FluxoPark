@@ -53,6 +53,7 @@ import "../../paginaInicialMotorista-react.css";
 					return {
 						id:parking.id,
 						parkingId:parking.id,
+						googlePlaceId:parking.googlePlaceId,
 						name:parking.name,
 						address:parking.address,
 						location,
@@ -70,6 +71,56 @@ import "../../paginaInicialMotorista-react.css";
 						detailsLoaded:true
 					};
 				});
+		}
+
+		function googleParkingOptions(places, registeredPlaceIds) {
+			return places.flatMap(place => {
+				const location = coordinates(place.location);
+				if (!place.id || registeredPlaceIds.has(place.id) ||
+					!Number.isFinite(location.lat) || !Number.isFinite(location.lng)) return [];
+				return [{
+					id:`google-${place.id}`,
+					placeId:place.id,
+					name:place.displayName || "Estacionamento",
+					address:place.formattedAddress || "Endereço não informado",
+					location,
+					phone:null,
+					openingHours:[],
+					walkingMinutes:Number.MAX_SAFE_INTEGER,
+					distanceMeters:Number.MAX_SAFE_INTEGER,
+					rating:0,
+					reviewCount:0,
+					hourlyRate:0,
+					features:[],
+					priceLevel:0,
+					partner:false,
+					source:"google",
+					detailsLoaded:false,
+					place,
+					googleMapsURI:place.googleMapsURI
+				}];
+			});
+		}
+
+		function parkingSearchStatus(result, destination) {
+			const messages = [];
+			if (result.count) {
+				messages.push(`${result.count} estacionamento${result.count === 1 ? "" : "s"} encontrado${result.count === 1 ? "" : "s"} perto de ${destination}.`);
+			} else if (result.placesError) {
+				messages.push(`Não foi possível pesquisar estacionamentos no Google Places perto de ${destination}.`);
+			} else {
+				messages.push(`Nenhum estacionamento foi encontrado em até ${PARKING_SEARCH_RADIUS_METERS / 1000} km de ${destination}.`);
+			}
+			if (result.routeFailures) {
+				messages.push(`${result.routeFailures} rota(s) a pé indisponível(is); confira a cota da Routes API.`);
+			}
+			if (result.placesError) {
+				messages.push(`Falha no Google Places: ${result.placesError.message || String(result.placesError)}`);
+			}
+			if (result.databaseError) {
+				messages.push(`Não foi possível carregar parceiros FluxoPark: ${result.databaseError.message || String(result.databaseError)}`);
+			}
+			return messages.join(" ");
 		}
 
 		function App() {
@@ -175,13 +226,38 @@ import "../../paginaInicialMotorista-react.css";
 			async function searchAround(location, label) {
 				if (!placesRef.current || !routesRef.current || !mapRef.current) throw new Error("O Google Maps ainda está carregando. Tente novamente em instantes.");
 				const requestId = ++requestIdRef.current;
-				const [parkings,spots] = await Promise.all([
-					queryClient.fetchQuery({queryKey:["parkings"],queryFn:() => readCollection("parkings")}),
-					queryClient.fetchQuery({queryKey:["spots"],queryFn:() => readCollection("spots")})
-				]);
-				const candidates = databaseParkingOptions(parkings,spots)
+				let databaseOptions = [];
+				let databaseError;
+				try {
+					const [parkings,spots] = await Promise.all([
+						queryClient.fetchQuery({queryKey:["parkings"],queryFn:() => readCollection("parkings")}),
+						queryClient.fetchQuery({queryKey:["spots"],queryFn:() => readCollection("spots")})
+					]);
+					databaseOptions = databaseParkingOptions(parkings,spots);
+				} catch(error) {
+					console.error("Não foi possível carregar os estacionamentos parceiros do FluxoPark.", error);
+					databaseError = error;
+				}
+				const databaseCandidates = databaseOptions
 					.filter(option => option.location && distanceBetween(option.location,location) <= PARKING_SEARCH_RADIUS_METERS);
-				if (!candidates.length) throw new Error("Nenhum estacionamento cadastrado no banco foi encontrado em até 4 km do destino.");
+				let googleCandidates = [];
+				let placesError;
+				try {
+					const {places = []} = await placesRef.current.searchNearby({
+						fields:["id","displayName","formattedAddress","location","googleMapsURI"],
+						locationRestriction:{center:coordinates(location),radius:PARKING_SEARCH_RADIUS_METERS},
+						includedTypes:["parking"],
+						maxResultCount:20
+					});
+					const registeredPlaceIds = new Set(databaseOptions.map(option => option.googlePlaceId).filter(Boolean));
+					googleCandidates = googleParkingOptions(places,registeredPlaceIds);
+				} catch(error) {
+					console.error("Não foi possível buscar estacionamentos próximos no Google Places.", error);
+					placesError = error;
+				}
+				const candidates = [...databaseCandidates,...googleCandidates]
+					.sort((first,second) => distanceBetween(first.location,location) - distanceBetween(second.location,location))
+					.slice(0,10);
 				let routeFailures = 0;
 				const results = await Promise.all(candidates.map(async option => {
 					const straightLineDistance = distanceBetween(option.location,location);
@@ -207,14 +283,14 @@ import "../../paginaInicialMotorista-react.css";
 						distanceMeters
 					};
 				}));
-				if (requestId !== requestIdRef.current) return;
+				if (requestId !== requestIdRef.current) return null;
 				optionsRef.current = results;
 				setOptions(results);
 				destinationRef.current = location;
 				setDestinationName(label);
 				setSelected(null);
 				updateMapMarkers(results, location);
-				return routeFailures;
+				return {count:results.length,routeFailures,placesError,databaseError};
 			}
 			const optionsRef = React.useRef([]);
 
@@ -234,7 +310,7 @@ import "../../paginaInicialMotorista-react.css";
 					if (mapRef.current) updateMapMarkers(databaseOptions.filter(option => option.location), null);
 					setStatus(databaseOptions.length
 						? `${databaseOptions.length} estacionamento(s) parceiro(s) carregado(s) do banco. Informe um destino para calcular proximidade e rotas.`
-						: "O banco ainda não possui estacionamentos parceiros ativos com vagas.");
+						: "O banco ainda não possui estacionamentos parceiros ativos. Pesquise um destino para encontrar locais no Google Maps.");
 				} catch(error) {
 					console.error("Não foi possível carregar os estacionamentos do banco.", error);
 					setStatus(`Falha ao carregar estacionamentos: ${error.message || "erro ao consultar a API local."} Verifique se a API e o PostgreSQL estão ativos.`);
@@ -270,10 +346,8 @@ import "../../paginaInicialMotorista-react.css";
 						place = places?.[0];
 					}
 					if (!place?.location) throw new Error("Destino não encontrado. Tente informar o endereço completo e a cidade.");
-					const routeFailures = await searchAround(place.location, place.formattedAddress || destination);
-					setStatus(routeFailures
-						? `Estacionamentos próximos de ${place.formattedAddress || destination}. ${routeFailures} rota(s) a pé indisponível(is); confira a cota da Routes API.`
-						: `Estacionamentos próximos de ${place.formattedAddress || destination}, ordenados pela distância a pé.`);
+					const result = await searchAround(place.location, place.formattedAddress || destination);
+					if (result) setStatus(parkingSearchStatus(result,place.formattedAddress || destination));
 				} catch(error) {
 					console.error("Falha ao pesquisar destino e estacionamentos.", error);
 					setStatus(error.message || "Não foi possível concluir a busca.");
@@ -343,9 +417,9 @@ import "../../paginaInicialMotorista-react.css";
 				navigator.geolocation.getCurrentPosition(position => {
 					const location = {lat:position.coords.latitude, lng:position.coords.longitude};
 					if (mapRef.current) mapRef.current.setCenter(location);
-					if (mapReady) searchAround(location, "Minha localização").then(routeFailures => setStatus(routeFailures
-						? `Estacionamentos próximos da sua localização. ${routeFailures} rota(s) a pé indisponível(is); confira a cota da Routes API.`
-						: "Estacionamentos próximos da sua localização, ordenados pela distância a pé.")).catch(error => setStatus(error.message));
+					if (mapReady) searchAround(location, "Minha localização")
+						.then(result => {if (result) setStatus(parkingSearchStatus(result,"sua localização"));})
+						.catch(error => setStatus(error.message));
 					else setStatus("Localização encontrada. Configure o Google Maps para buscar estacionamentos.");
 				}, error => {
 					setStatus(error.code === error.PERMISSION_DENIED ? "Permita o acesso à localização nas configurações do navegador." : "Não foi possível obter sua localização.");
@@ -401,7 +475,7 @@ import "../../paginaInicialMotorista-react.css";
 									onSelect={() => toggleSelection(option)}
 									reservationHref={reservationUrl(option)}
 								/>)}
-								{shownOptions.length === 0 && <div className="rounded-xl border border-dashed border-[#d7dce6] px-4 py-9 text-center text-sm text-[#68738a]">{options.length ? "Nenhum estacionamento do banco corresponde aos filtros selecionados." : status.startsWith("Falha") ? "Não foi possível carregar os estacionamentos. Confira a API e o PostgreSQL." : "Carregando os estacionamentos cadastrados no banco..."}</div>}
+								{shownOptions.length === 0 && <div className="rounded-xl border border-dashed border-[#d7dce6] px-4 py-9 text-center text-sm text-[#68738a]">{options.length ? "Nenhum estacionamento corresponde aos filtros selecionados." : status.startsWith("Carregando") ? "Carregando estacionamentos..." : status.startsWith("Procurando") ? "Buscando estacionamentos próximos..." : status}</div>}
 							</div>
 							<div className="mt-auto flex items-center gap-2 border-t border-[#e5e7eb] pt-3 text-[11px] text-[#758098]"><span className={`h-2 w-2 rounded-full ${status.includes("Falha") ? "bg-red-500" : "bg-[#17a66a]"}`}></span>{status}</div>
 						</section>
@@ -424,8 +498,8 @@ import "../../paginaInicialMotorista-react.css";
 								<div className="pointer-events-none absolute bottom-4 left-4 z-10 rounded-lg border border-white/70 bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur-sm"><strong className="block font-display text-xs text-[#172749]">{destinationName || "Digite um destino para começar"}</strong><span className="mt-0.5 block text-[11px] text-[#68738a]">{destinationRef.current ? "Google Maps" : "Prévia ilustrativa do mapa"}</span></div>
 								{!mapReady && <div className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-lg border border-[#d6d8de] bg-white shadow-sm"><button type="button" aria-label="Aproximar mapa" className="h-9 w-9 border-b border-[#e5e7eb] text-xl text-[#46536d] hover:bg-[#f4f6fa]">+</button><button type="button" aria-label="Afastar mapa" className="h-9 w-9 text-xl text-[#46536d] hover:bg-[#f4f6fa]">−</button></div>}
 							</div>
-							<div className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3 text-[11px] text-[#68738a]"><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#ef4444]"></i>Destino</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#416cf2]"></i>Estacionamento</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#7c3aed]"></i>Parceiro</span><span className="ml-auto text-[#9098a8]">{mapReady ? "Google Maps opcional" : "Configure o Maps para ver rotas"}</span></div>
-							{mapsError && <div role="status" className="rounded-lg bg-[#fff7e8] px-3 py-2 text-xs text-[#815b12]">A busca e as reservas continuam disponíveis. {mapsError}</div>}
+							<div className="flex flex-wrap items-center gap-x-5 gap-y-2 py-3 text-[11px] text-[#68738a]"><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#ef4444]"></i>Destino</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#416cf2]"></i>Google Maps</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#7c3aed]"></i>Parceiro FluxoPark</span><span className="ml-auto text-[#9098a8]">{mapReady ? "Google Places · rotas a pé" : "Configure o Maps para pesquisar"}</span></div>
+							{mapsError && <div role="status" className="rounded-lg bg-[#fff7e8] px-3 py-2 text-xs text-[#815b12]">A busca por destino e as rotas estão indisponíveis; parceiros cadastrados ainda podem aparecer na lista. {mapsError}</div>}
 						</section>
 					</main>
 				</div>

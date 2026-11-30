@@ -40,7 +40,7 @@ npm.cmd install
 
 ## 4. Configuração do Google Maps
 
-Para ativar a busca e os mapas reais, é necessário configurar a chave do Google Maps.
+Para ativar sugestões de endereço, busca de estacionamentos próximos e mapas reais, é necessário configurar a chave do Google Maps.
 
 1. Copie o arquivo de exemplo:
 
@@ -58,7 +58,7 @@ Copy-Item frontend/public/config.example.js frontend/public/config.local.js
    - `googleMapsApiKey`
    - `googleMapsPartnerPlaceIds`
 
-3. Habilite no Google Cloud as APIs necessárias, como:
+3. Habilite no Google Cloud as APIs necessárias:
    - Maps JavaScript API
    - Places API (New)
    - Routes API
@@ -115,9 +115,10 @@ repetida com segurança), execute:
 npm run db:import --workspace backend
 ```
 
-Após a importação, a busca do motorista lista estacionamentos do banco. O
-Google Maps é opcional e serve para localizar o destino e calcular rotas entre
-ele e os estacionamentos que têm coordenadas cadastradas.
+Após a importação, a busca do motorista combina parceiros do banco com
+estacionamentos encontrados pelo Google Places perto do destino. O Routes API
+calcula rotas a pé para até dez resultados. Os locais do Google Maps não são
+parceiros e não podem ser reservados pelo FluxoPark.
 
 ### 5.3 Iniciar a API local
 
