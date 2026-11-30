@@ -7,7 +7,7 @@
       "address": "Rua das Flores, 120, Centro, Niterói - RJ",
       "phone": "+55 21 90000-0001",
       "location": {
-        "lat": -22.8960,
+        "lat": -22.896,
         "lng": -43.1245
       },
       "partner": true,
@@ -32,13 +32,34 @@
       },
       "toleranceMinutes": 15,
       "openingHours": {
-        "0": {"open": "08:00", "close": "22:00"},
-        "1": {"open": "07:00", "close": "22:00"},
-        "2": {"open": "07:00", "close": "22:00"},
-        "3": {"open": "07:00", "close": "22:00"},
-        "4": {"open": "07:00", "close": "22:00"},
-        "5": {"open": "07:00", "close": "23:00"},
-        "6": {"open": "08:00", "close": "23:00"}
+        "0": {
+          "open": "08:00",
+          "close": "22:00"
+        },
+        "1": {
+          "open": "07:00",
+          "close": "22:00"
+        },
+        "2": {
+          "open": "07:00",
+          "close": "22:00"
+        },
+        "3": {
+          "open": "07:00",
+          "close": "22:00"
+        },
+        "4": {
+          "open": "07:00",
+          "close": "22:00"
+        },
+        "5": {
+          "open": "07:00",
+          "close": "23:00"
+        },
+        "6": {
+          "open": "08:00",
+          "close": "23:00"
+        }
       },
       "allowsOvernight": false
     },
@@ -49,8 +70,8 @@
       "address": "Avenida Central, 845, Centro, Niterói - RJ",
       "phone": "+55 21 90000-0002",
       "location": {
-        "lat": -22.8980,
-        "lng": -43.1260
+        "lat": -22.898,
+        "lng": -43.126
       },
       "partner": true,
       "rating": 4.6,
@@ -74,13 +95,34 @@
       },
       "toleranceMinutes": 10,
       "openingHours": {
-        "0": {"open": "08:00", "close": "22:00"},
-        "1": {"open": "07:00", "close": "22:00"},
-        "2": {"open": "07:00", "close": "22:00"},
-        "3": {"open": "07:00", "close": "22:00"},
-        "4": {"open": "07:00", "close": "22:00"},
-        "5": {"open": "07:00", "close": "23:00"},
-        "6": {"open": "08:00", "close": "23:00"}
+        "0": {
+          "open": "08:00",
+          "close": "22:00"
+        },
+        "1": {
+          "open": "07:00",
+          "close": "22:00"
+        },
+        "2": {
+          "open": "07:00",
+          "close": "22:00"
+        },
+        "3": {
+          "open": "07:00",
+          "close": "22:00"
+        },
+        "4": {
+          "open": "07:00",
+          "close": "22:00"
+        },
+        "5": {
+          "open": "07:00",
+          "close": "23:00"
+        },
+        "6": {
+          "open": "08:00",
+          "close": "23:00"
+        }
       },
       "allowsOvernight": false
     },
@@ -91,7 +133,7 @@
       "address": "Rua do Comércio, 42, Centro, Niterói - RJ",
       "phone": "+55 21 90000-0003",
       "location": {
-        "lat": -22.8940,
+        "lat": -22.894,
         "lng": -43.1255
       },
       "partner": true,
@@ -116,13 +158,34 @@
       },
       "toleranceMinutes": 15,
       "openingHours": {
-        "0": {"open": "00:00", "close": "00:00"},
-        "1": {"open": "00:00", "close": "00:00"},
-        "2": {"open": "00:00", "close": "00:00"},
-        "3": {"open": "00:00", "close": "00:00"},
-        "4": {"open": "00:00", "close": "00:00"},
-        "5": {"open": "00:00", "close": "00:00"},
-        "6": {"open": "00:00", "close": "00:00"}
+        "0": {
+          "open": "00:00",
+          "close": "00:00"
+        },
+        "1": {
+          "open": "00:00",
+          "close": "00:00"
+        },
+        "2": {
+          "open": "00:00",
+          "close": "00:00"
+        },
+        "3": {
+          "open": "00:00",
+          "close": "00:00"
+        },
+        "4": {
+          "open": "00:00",
+          "close": "00:00"
+        },
+        "5": {
+          "open": "00:00",
+          "close": "00:00"
+        },
+        "6": {
+          "open": "00:00",
+          "close": "00:00"
+        }
       },
       "allowsOvernight": true
     },
@@ -133,8 +196,8 @@
       "address": "Alameda das Palmeiras, 300, Icaraí, Niterói - RJ",
       "phone": "+55 21 90000-0004",
       "location": {
-        "lat": -22.9000,
-        "lng": -43.1240
+        "lat": -22.9,
+        "lng": -43.124
       },
       "partner": true,
       "rating": 4.3,
@@ -158,13 +221,34 @@
       },
       "toleranceMinutes": 15,
       "openingHours": {
-        "0": {"open": "08:00", "close": "20:00"},
-        "1": {"open": "06:00", "close": "22:00"},
-        "2": {"open": "06:00", "close": "22:00"},
-        "3": {"open": "06:00", "close": "22:00"},
-        "4": {"open": "06:00", "close": "22:00"},
-        "5": {"open": "06:00", "close": "23:00"},
-        "6": {"open": "08:00", "close": "23:00"}
+        "0": {
+          "open": "08:00",
+          "close": "20:00"
+        },
+        "1": {
+          "open": "06:00",
+          "close": "22:00"
+        },
+        "2": {
+          "open": "06:00",
+          "close": "22:00"
+        },
+        "3": {
+          "open": "06:00",
+          "close": "22:00"
+        },
+        "4": {
+          "open": "06:00",
+          "close": "22:00"
+        },
+        "5": {
+          "open": "06:00",
+          "close": "23:00"
+        },
+        "6": {
+          "open": "08:00",
+          "close": "23:00"
+        }
       },
       "allowsOvernight": false
     },
@@ -175,8 +259,8 @@
       "address": "Rua das Garças, 56, Icaraí, Niterói - RJ",
       "phone": "+55 21 90000-0005",
       "location": {
-        "lat": -22.8970,
-        "lng": -43.1200
+        "lat": -22.897,
+        "lng": -43.12
       },
       "partner": true,
       "rating": 4.7,
@@ -200,13 +284,34 @@
       },
       "toleranceMinutes": 10,
       "openingHours": {
-        "0": {"open": "07:00", "close": "23:00"},
-        "1": {"open": "06:00", "close": "23:00"},
-        "2": {"open": "06:00", "close": "23:00"},
-        "3": {"open": "06:00", "close": "23:00"},
-        "4": {"open": "06:00", "close": "23:00"},
-        "5": {"open": "06:00", "close": "23:00"},
-        "6": {"open": "07:00", "close": "23:00"}
+        "0": {
+          "open": "07:00",
+          "close": "23:00"
+        },
+        "1": {
+          "open": "06:00",
+          "close": "23:00"
+        },
+        "2": {
+          "open": "06:00",
+          "close": "23:00"
+        },
+        "3": {
+          "open": "06:00",
+          "close": "23:00"
+        },
+        "4": {
+          "open": "06:00",
+          "close": "23:00"
+        },
+        "5": {
+          "open": "06:00",
+          "close": "23:00"
+        },
+        "6": {
+          "open": "07:00",
+          "close": "23:00"
+        }
       },
       "allowsOvernight": true
     },
@@ -217,8 +322,8 @@
       "address": "Avenida das Acácias, 410, Centro, Niterói - RJ",
       "phone": "+55 21 90000-0006",
       "location": {
-        "lat": -22.8930,
-        "lng": -43.1220
+        "lat": -22.893,
+        "lng": -43.122
       },
       "partner": true,
       "rating": 4.2,
@@ -242,13 +347,34 @@
       },
       "toleranceMinutes": 20,
       "openingHours": {
-        "0": {"open": "08:00", "close": "20:00"},
-        "1": {"open": "07:00", "close": "21:00"},
-        "2": {"open": "07:00", "close": "21:00"},
-        "3": {"open": "07:00", "close": "21:00"},
-        "4": {"open": "07:00", "close": "21:00"},
-        "5": {"open": "07:00", "close": "22:00"},
-        "6": {"open": "08:00", "close": "22:00"}
+        "0": {
+          "open": "08:00",
+          "close": "20:00"
+        },
+        "1": {
+          "open": "07:00",
+          "close": "21:00"
+        },
+        "2": {
+          "open": "07:00",
+          "close": "21:00"
+        },
+        "3": {
+          "open": "07:00",
+          "close": "21:00"
+        },
+        "4": {
+          "open": "07:00",
+          "close": "21:00"
+        },
+        "5": {
+          "open": "07:00",
+          "close": "22:00"
+        },
+        "6": {
+          "open": "08:00",
+          "close": "22:00"
+        }
       },
       "allowsOvernight": false
     },
@@ -284,13 +410,34 @@
       },
       "toleranceMinutes": 15,
       "openingHours": {
-        "0": {"open": "08:00", "close": "20:00"},
-        "1": {"open": "07:00", "close": "22:00"},
-        "2": {"open": "07:00", "close": "22:00"},
-        "3": {"open": "07:00", "close": "22:00"},
-        "4": {"open": "07:00", "close": "22:00"},
-        "5": {"open": "07:00", "close": "23:00"},
-        "6": {"open": "08:00", "close": "23:00"}
+        "0": {
+          "open": "08:00",
+          "close": "20:00"
+        },
+        "1": {
+          "open": "07:00",
+          "close": "22:00"
+        },
+        "2": {
+          "open": "07:00",
+          "close": "22:00"
+        },
+        "3": {
+          "open": "07:00",
+          "close": "22:00"
+        },
+        "4": {
+          "open": "07:00",
+          "close": "22:00"
+        },
+        "5": {
+          "open": "07:00",
+          "close": "23:00"
+        },
+        "6": {
+          "open": "08:00",
+          "close": "23:00"
+        }
       },
       "allowsOvernight": false
     },
@@ -553,7 +700,7 @@
       "phone": "+55 21 90000-0013",
       "location": {
         "lat": -22.8984,
-        "lng": -43.1240
+        "lng": -43.124
       },
       "partner": true,
       "rating": 4.5,
@@ -1298,8 +1445,9 @@
         }
       ],
       "id": "user-2ff1b653-e728-4995-8de3-7a2ef19801bf",
-      "passwordDigest": "22d51714454056de9b1e94fdc8753ae6d1d648928eb4063b317814d66441318a",
-      "createdAt": "2026-10-06T05:56:11.064Z"
+      "passwordDigest": "$2b$10$b7k5z7QV/OLOi9jOTtpGEuHK/jcvB1hfGLW2FhULKm649n5.Yj3ue",
+      "createdAt": "2026-10-06T05:56:11.064Z",
+      "passwordDigestVersion": "bcrypt-sha256"
     },
     {
       "id": "mock-driver",
@@ -1314,8 +1462,9 @@
           "color": "Prata"
         }
       ],
-      "passwordDigest": "9983696b7350cb915713a5da642064e5b29c80aa84187122cb3723a0f902b197",
-      "createdAt": "2026-01-01T12:00:00.000Z"
+      "passwordDigest": "$2b$10$dnBjbefXOEVbnHvB9nRpHOwXOA5rO3gO1ySacrrPxaUZp/XJ244/O",
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "passwordDigestVersion": "bcrypt-sha256"
     }
   ],
   "parkingAccounts": [
@@ -1323,31 +1472,34 @@
       "id": "partner-partner-request-2f93edac-a5f4-4700-a867-5e552d90706e",
       "email": "danieldezertorimes@gmail.com",
       "cnpj": "12123123123412",
-      "passwordDigest": "258d79ac0e8a93f543b538fbe388dee600d25ec5a7536a0f224eb5df9039d4be",
+      "passwordDigest": "$2b$10$nMK2Jb0NeoGaMb98N7m.iuZ.bPSGZfavw1rffym6RBsMCq8pdufEy",
       "parkingIds": [
         "park-partner-request-2f93edac-a5f4-4700-a867-5e552d90706e"
       ],
-      "createdAt": "2026-10-06T06:45:36.318Z"
+      "createdAt": "2026-10-06T06:45:36.318Z",
+      "passwordDigestVersion": "bcrypt-sha256"
     },
     {
       "id": "mock-valonguinho-partner",
       "email": "valonguinho@exemplo.test",
       "cnpj": "00000000000272",
-      "passwordDigest": "057f2a6fd7f74fd3da9d980f74812fb36bb025b0bc3f2f479b77165914267f7c",
+      "passwordDigest": "$2b$10$ahrqKA1oT5Wn.udhWjzSUexH5AfkgHYeJlKFSiwKRwGOX7LLVfmXS",
       "parkingIds": [
         "mock-estacionamento-valonguinho"
       ],
-      "createdAt": "2026-01-01T12:00:00.000Z"
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "passwordDigestVersion": "bcrypt-sha256"
     },
     {
       "id": "mock-parking-partner",
       "email": "parceiro@exemplo.test",
       "cnpj": "00000000000191",
-      "passwordDigest": "9d172ead317aa9009ed296887eccf903e76a4838066a03202c93676e8d749f69",
+      "passwordDigest": "$2b$10$SBmpbyQpGUi1TV74s/ZW5.28b9xtvqgAOr9q62u4T5mnhuMu2HZOW",
       "parkingIds": [
         "mock-parking"
       ],
-      "createdAt": "2026-01-01T12:00:00.000Z"
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "passwordDigestVersion": "bcrypt-sha256"
     }
   ],
   "administrators": [
@@ -1356,16 +1508,18 @@
       "email": "danieldezertorimes@gmail.com",
       "cpf": "12312312312",
       "id": "admin-79ba7aaf-d31f-44e3-ade1-1d30ecbb5547",
-      "passwordDigest": "51f75e68de40ad19a410e6507d60612f0e6e7007a649e474c71b277a6823790f",
-      "createdAt": "2026-10-06T06:43:45.676Z"
+      "passwordDigest": "$2b$10$wpyy6r4uobUeq2p57g.1w.Y0l5GIOby5XX0ne7Onwm.68cib4kBMe",
+      "createdAt": "2026-10-06T06:43:45.676Z",
+      "passwordDigestVersion": "bcrypt-sha256"
     },
     {
       "id": "mock-administrator",
       "name": "Administrador de Teste",
       "email": "administrador@exemplo.test",
       "cpf": "00000000000",
-      "passwordDigest": "1a1eb04f0a4d3bcf56b86b18388ef0981fd5302043b65a51d1be05c5fe1d09a1",
-      "createdAt": "2026-01-01T12:00:00.000Z"
+      "passwordDigest": "$2b$10$QoSCRZi1DXjxNjSDkTFSJeCRORCuapn8R8KTXbLkn7bSFJCAfpdMC",
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "passwordDigestVersion": "bcrypt-sha256"
     }
   ],
   "paymentMethods": [],
@@ -1392,7 +1546,7 @@
       "id": "partner-request-2f93edac-a5f4-4700-a867-5e552d90706e",
       "email": "danieldezertorimes@gmail.com",
       "cnpj": "12123123123412",
-      "passwordDigest": "258d79ac0e8a93f543b538fbe388dee600d25ec5a7536a0f224eb5df9039d4be",
+      "passwordDigest": "$2b$10$Dpb281M4pE4jCZO2grf6GOU0X0rSymnbBMg6u3STa2azVyu8Hu4LO",
       "parking": {
         "id": "park-a91d95ee-90bb-4d0f-a6a3-38bf6dea14b3",
         "name": "Daniel Dezerto Rimes",
@@ -1466,7 +1620,8 @@
       "status": "approved",
       "createdAt": "2026-10-06T06:40:14.873Z",
       "reviewedAt": "2026-10-06T06:45:36.554Z",
-      "reviewedBy": "admin-79ba7aaf-d31f-44e3-ade1-1d30ecbb5547"
+      "reviewedBy": "admin-79ba7aaf-d31f-44e3-ade1-1d30ecbb5547",
+      "passwordDigestVersion": "bcrypt-sha256"
     }
   ]
 }

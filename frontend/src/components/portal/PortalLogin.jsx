@@ -1,4 +1,5 @@
 import React from "react";
+import {EMAIL_INPUT_PATTERN} from "../../lib/formFormatting.js";
 import {authenticateDemoAccount} from "../../lib/demoAccounts.js";
 import "../../../paginaReserva.css";
 
@@ -58,12 +59,12 @@ export function PortalLogin({accountType}) {
 				<p className="mt-2 text-sm leading-6 text-[#68738a]">Entre com o e-mail e a senha usados no cadastro demonstrativo.</p>
 				<form className="mt-7 grid gap-4" onSubmit={handleSubmit}>
 					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="login-email">{isDriver ? "E-mail" : "E-mail do responsável"}
-						<input id="login-email" name="email" type="email" autoComplete="username" required placeholder="voce@exemplo.com" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
+						<input id="login-email" name="email" type="email" autoComplete="username" required pattern={EMAIL_INPUT_PATTERN} title="Informe um e-mail com domínio, como nome@exemplo.com." placeholder="voce@exemplo.com" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
 					</label>
 					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="login-password">Senha
 						<input id="login-password" name="password" type="password" autoComplete="current-password" minLength={8} required placeholder="Mínimo de 8 caracteres" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
 					</label>
-					<p role="note" className="rounded-lg border border-[#f1dfae] bg-[#fff9e9] px-3 py-2.5 text-xs leading-5 text-[#785713]">Acesso demonstrativo local. Não use dados reais: esta versão não oferece autenticação segura.</p>
+					<p role="note" className="rounded-lg border border-[#f1dfae] bg-[#fff9e9] px-3 py-2.5 text-xs leading-5 text-[#785713]">Sessão assinada com token Bearer, válida por até 8 horas. Ambiente demonstrativo: use apenas dados fictícios.</p>
 					{error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">{error}</p>}
 					<button type="submit" disabled={submitting} className="mt-1 min-h-12 rounded-lg bg-[#6250b5] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#51419c] disabled:cursor-wait disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#6250b5] focus:ring-offset-2">{submitting ? "Verificando..." : "Entrar"}</button>
 				</form>

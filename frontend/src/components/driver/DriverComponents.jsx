@@ -1,6 +1,6 @@
 import React from "react";
 import {createPortal} from "react-dom";
-import {createDemoId, demoRequest, readDemoSession} from "../../lib/demoAccounts.js";
+import {createDemoId, demoRequest, endDemoSession, readDemoSession} from "../../lib/demoAccounts.js";
 
 export function DriverHeader({query, onQueryChange, onSelectDestination, mapReady, onSearch, menuOpen, onToggleMenu}) {
 			const driverSession = readDemoSession("driver");
@@ -130,6 +130,7 @@ export function DriverHeader({query, onQueryChange, onSelectDestination, mapRead
 							{driverSession && <a href="metodosPagamento.html" className="rounded-lg px-3 py-3 text-white/90 transition hover:bg-white/10 hover:text-white">Meus métodos de pagamento</a>}
 							{driverSession && <a href="minhasDenuncias.html" className="rounded-lg px-3 py-3 text-white/90 transition hover:bg-white/10 hover:text-white">Minhas denúncias</a>}
 							<a href="loginEstacionamento.html" className="rounded-lg px-3 py-3 text-white/90 transition hover:bg-white/10 hover:text-white">Portal do estacionamento</a>
+							{driverSession && <button type="button" onClick={() => {endDemoSession(); window.location.assign("loginUsuario.html");}} className="rounded-lg px-3 py-3 text-left text-white/90 transition hover:bg-white/10 hover:text-white">Sair</button>}
 						</nav>
 					</aside>
 				</>}

@@ -1,17 +1,30 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import {registerDemoAccount} from "../lib/demoAccounts.js";
+import {EMAIL_INPUT_PATTERN, formatBrazilianPhone, isValidBrazilianPhone, isValidEmail} from "../lib/formFormatting.js";
 import "../../paginaReserva.css";
 
 function UserRegistrationPage() {
 	const [notice, setNotice] = React.useState("");
 	const [error, setError] = React.useState("");
 	const [saving, setSaving] = React.useState(false);
+	const [phone, setPhone] = React.useState("");
 
 	async function handleSubmit(event) {
 		event.preventDefault();
 		const formElement = event.currentTarget;
 		const formData = new FormData(formElement);
+		const email = String(formData.get("email")).trim();
+		if (!isValidEmail(email)) {
+			setError("Informe um e-mail válido, incluindo um domínio como exemplo.com.");
+			setNotice("");
+			return;
+		}
+		if (!isValidBrazilianPhone(phone)) {
+			setError("Informe um celular brasileiro válido com DDI +55, DDD e número.");
+			setNotice("");
+			return;
+		}
 		if (formData.get("password") !== formData.get("passwordConfirm")) {
 			setError("As senhas não coincidem.");
 			setNotice("");
@@ -23,8 +36,8 @@ function UserRegistrationPage() {
 		try {
 			await registerDemoAccount("users", {
 				name: String(formData.get("name")).trim(),
-				email: String(formData.get("email")).trim().toLowerCase(),
-				phone: String(formData.get("phone")).trim(),
+				email: email.toLowerCase(),
+				phone,
 				vehicles: [{
 					id: `vehicle-${window.crypto?.randomUUID?.() || Math.random().toString(36).slice(2, 12)}`,
 					plate: String(formData.get("vehiclePlate")).trim().toUpperCase(),
@@ -34,6 +47,7 @@ function UserRegistrationPage() {
 			}, String(formData.get("password")));
 			setNotice("Cadastro demonstrativo salvo. Agora você já pode entrar com seu e-mail e senha.");
 			formElement.reset();
+			setPhone("");
 		} catch (saveError) {
 			console.error("Não foi possível salvar o cadastro demonstrativo.", saveError);
 			setError(`${saveError.message} Confira se a API local está em execução.`);
@@ -70,10 +84,10 @@ function UserRegistrationPage() {
 						<input id="register-name" name="name" type="text" autoComplete="name" required minLength={2} placeholder="Seu nome" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
 					</label>
 					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="register-email">E-mail
-						<input id="register-email" name="email" type="email" autoComplete="email" required placeholder="voce@exemplo.com" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
+						<input id="register-email" name="email" type="email" autoComplete="email" required pattern={EMAIL_INPUT_PATTERN} title="Informe um e-mail com domínio, como nome@exemplo.com." placeholder="voce@exemplo.com" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
 					</label>
 					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="register-phone">Celular
-						<input id="register-phone" name="phone" type="tel" autoComplete="tel" required placeholder="(11) 99999-9999" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
+						<input id="register-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required maxLength={20} value={phone} onChange={event => setPhone(formatBrazilianPhone(event.target.value))} placeholder="+55 (11) 99999-9999" title="Informe um celular brasileiro com DDI +55." className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
 					</label>
 					<p className="pt-1 text-sm font-semibold text-[#172749]">Informações do veículo</p>
 					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="register-vehicle-plate">Placa
@@ -91,7 +105,7 @@ function UserRegistrationPage() {
 					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="register-password-confirm">Confirmar senha
 						<input id="register-password-confirm" name="passwordConfirm" type="password" autoComplete="new-password" minLength={8} required placeholder="Digite a senha novamente" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
 					</label>
-					<p role="note" className="rounded-lg border border-[#f1dfae] bg-[#fff9e9] px-3 py-2.5 text-xs leading-5 text-[#785713]">Cadastro demonstrativo salvo na API local. Não use dados pessoais ou senhas reais: esta versão não oferece autenticação segura.</p>
+					<p role="note" className="rounded-lg border border-[#f1dfae] bg-[#fff9e9] px-3 py-2.5 text-xs leading-5 text-[#785713]">Cadastro demonstrativo salvo na API. Use apenas dados fictícios neste ambiente.</p>
 					{error && <p role="alert" className="rounded-lg border border-[#f0caca] bg-[#fff5f5] px-3 py-2.5 text-sm leading-5 text-[#9b2929]">{error}</p>}
 					{notice && <p role="status" className="rounded-lg border border-[#cce8d7] bg-[#f0faf4] px-3 py-2.5 text-sm leading-5 text-[#24633d]">{notice}</p>}
 					<button type="submit" disabled={saving} className="mt-1 min-h-12 rounded-lg bg-[#6250b5] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#51419c] disabled:cursor-wait disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#6250b5] focus:ring-offset-2">{saving ? "Salvando..." : "Criar conta"}</button>

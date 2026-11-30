@@ -6,9 +6,7 @@ import "../../paginaReserva.css";
 const weekdays = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 
 async function request(path, options) {
-	const response = await fetch(`/${path}`, options);
-	if (!response.ok) throw new Error(`Falha na API (${response.status}) ao processar a requisição.`);
-	return response.status === 204 ? null : response.json();
+	return demoRequest(path,options);
 }
 
 function RequestTreatmentPage() {
@@ -94,7 +92,7 @@ function RequestTreatmentPage() {
 						method:"POST", headers:{"Content-Type":"application/json"},
 						body:JSON.stringify({
 							id:accountId, email:partnerRequest.email, cnpj:partnerRequest.cnpj,
-							passwordDigest:partnerRequest.passwordDigest, parkingIds:[parkingId], createdAt:new Date().toISOString()
+							partnerRequestId:partnerRequest.id, parkingIds:[parkingId], createdAt:new Date().toISOString()
 						})
 					});
 				}

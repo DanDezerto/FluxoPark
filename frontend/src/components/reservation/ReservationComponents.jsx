@@ -1,6 +1,8 @@
 import React from "react";
 import QRCode from "qrcode";
 import {cardExpiryIsValid, digitsOnly, formatCardExpiry, formatCardNumber, identifyCardBrand} from "../../lib/paymentMethods.js";
+import {EMAIL_INPUT_PATTERN, formatBrazilianDateInput, formatBrazilianPhone} from "../../lib/formFormatting.js";
+import {endDemoSession, readDemoSession} from "../../lib/demoAccounts.js";
 import {getSpotFeatures} from "../../lib/spotFeatures.js";
 
 const weekdayLabels = [
@@ -71,7 +73,7 @@ export function ReservationDatePicker({id = "reservation-date", value, minDate, 
 	return <div className="relative">
 		<div className="flex min-h-11 overflow-hidden rounded-lg border border-[#d9dee8] bg-white focus-within:border-[#7c3aed] focus-within:ring-2 focus-within:ring-[#7c3aed]/15">
 			<input id={id} type="text" inputMode="numeric" autoComplete="off" placeholder="DD/MM/AAAA" value={dateText} onChange={event => {
-				const nextText = event.target.value;
+				const nextText = formatBrazilianDateInput(event.target.value);
 				const nextDate = parseBrazilianDate(nextText);
 				setDateText(nextText);
 				if (nextDate && nextDate >= minDate) {
@@ -163,11 +165,13 @@ export function Time24Input({id, value, onChange, disabled}) {
 }
 
 export function ReservationHeader({onBack}) {
+			const session = readDemoSession();
 			return <header className="bg-[#1d2b52] text-white">
 				<div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-5 sm:px-6">
 					<button type="button" onClick={onBack} aria-label="Voltar à busca" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-xl transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white">←</button>
 					<img src="RefsVisuais/FluxoPark%20-%20Logotipo%20(1).png" alt="Logotipo FluxoPark" className="h-12 w-12 object-contain" />
-					<div><strong className="font-display text-xl font-bold sm:text-2xl">FluxoPark</strong><p className="text-xs text-white/75">Reserva de estacionamento</p></div>
+					<div className="flex-1"><strong className="font-display text-xl font-bold sm:text-2xl">FluxoPark</strong><p className="text-xs text-white/75">Reserva de estacionamento</p></div>
+					{session && <button type="button" onClick={() => {endDemoSession(); window.location.assign(session.type === "admin" ? "loginAdministrador.html" : session.type === "parking" ? "loginEstacionamento.html" : "loginUsuario.html");}} className="text-sm font-semibold text-white/85 hover:text-white">Sair</button>}
 				</div>
 			</header>;
 		}
@@ -218,7 +222,7 @@ export function ReservationHeader({onBack}) {
 			</fieldset>;
 		}
 
-		export function DriverDetailsFields({register, errors}) {
+		export function DriverDetailsFields({register, errors, setValue}) {
 			return <fieldset className="border-t border-[#edf0f5] pt-5">
 				<legend className="font-display text-lg font-semibold">Seus dados</legend>
 				<div className="mt-3 grid gap-4 sm:grid-cols-2">
@@ -227,11 +231,15 @@ export function ReservationHeader({onBack}) {
 						{errors.driverName && <span role="alert" className="text-xs font-medium text-red-700">{errors.driverName.message}</span>}
 					</label>
 					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="driver-email">E-mail
-						<input id="driver-email" type="email" autoComplete="email" maxLength="160" {...register("driverEmail")} placeholder="voce@exemplo.com" aria-invalid={Boolean(errors.driverEmail)} className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none placeholder:text-[#9aa3b4] focus:border-[#7c3aed] focus:ring-2 focus:ring-[#7c3aed]/15" />
+						<input id="driver-email" type="email" autoComplete="email" maxLength="160" pattern={EMAIL_INPUT_PATTERN} title="Informe um e-mail com domínio, como nome@exemplo.com." {...register("driverEmail")} placeholder="voce@exemplo.com" aria-invalid={Boolean(errors.driverEmail)} className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none placeholder:text-[#9aa3b4] focus:border-[#7c3aed] focus:ring-2 focus:ring-[#7c3aed]/15" />
 						{errors.driverEmail && <span role="alert" className="text-xs font-medium text-red-700">{errors.driverEmail.message}</span>}
 					</label>
 					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="driver-phone">Celular
-						<input id="driver-phone" type="tel" autoComplete="tel" maxLength="20" {...register("driverPhone")} placeholder="(11) 99999-9999" aria-invalid={Boolean(errors.driverPhone)} className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none placeholder:text-[#9aa3b4] focus:border-[#7c3aed] focus:ring-2 focus:ring-[#7c3aed]/15" />
+						<input id="driver-phone" type="tel" inputMode="tel" autoComplete="tel" maxLength="20" {...register("driverPhone", {onChange:event => {
+							const formatted = formatBrazilianPhone(event.target.value);
+							event.target.value = formatted;
+							setValue("driverPhone", formatted, {shouldValidate:true});
+						}})} placeholder="+55 (11) 99999-9999" title="Informe um celular brasileiro com DDI +55." aria-invalid={Boolean(errors.driverPhone)} className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none placeholder:text-[#9aa3b4] focus:border-[#7c3aed] focus:ring-2 focus:ring-[#7c3aed]/15" />
 						{errors.driverPhone && <span role="alert" className="text-xs font-medium text-red-700">{errors.driverPhone.message}</span>}
 					</label>
 				</div>

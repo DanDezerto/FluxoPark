@@ -4,6 +4,7 @@ import {createDemoId, demoRequest, endDemoSession, readDemoSession} from "../lib
 import {getEffectiveHourlyRate} from "../lib/parkingPricing.js";
 import {createReservationInterval, isWithinParkingHours} from "../lib/reservationRules.js";
 import {getSpotFeatures} from "../lib/spotFeatures.js";
+import {formatBrazilianPhone, isValidBrazilianPhone} from "../lib/formFormatting.js";
 import "../../paginaReserva.css";
 
 const inputClass = "min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15";
@@ -38,6 +39,7 @@ function UserAccountPage() {
 	const [error, setError] = React.useState("");
 	const [notice, setNotice] = React.useState("");
 	const [vehicle, setVehicle] = React.useState({plate:"", model:"", color:""});
+	const [phone, setPhone] = React.useState("");
 	const [editingReservationId, setEditingReservationId] = React.useState("");
 	const [editDraft, setEditDraft] = React.useState({startAt:"", endAt:""});
 	const [pendingReservationChange, setPendingReservationChange] = React.useState(null);
@@ -59,6 +61,7 @@ function UserAccountPage() {
 			demoRequest("reservations")
 		]).then(([user, items]) => {
 			setAccount(user);
+			setPhone(formatBrazilianPhone(user.phone || ""));
 			setReservations(items.filter(item => item.driverEmail?.toLowerCase() === user.email.toLowerCase()).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
 		}).catch(loadError => {
 			console.error("Não foi possível carregar a conta do motorista.", loadError);
@@ -71,9 +74,14 @@ function UserAccountPage() {
 		setSaving(true);
 		setError("");
 		setNotice("");
+		if (!isValidBrazilianPhone(phone)) {
+			setError("Informe um celular brasileiro válido com DDI +55, DDD e número.");
+			setSaving(false);
+			return;
+		}
 		try {
 			const form = new FormData(event.currentTarget);
-			const updated = {...account, name:String(form.get("name")).trim(), phone:String(form.get("phone")).trim()};
+			const updated = {...account, name:String(form.get("name")).trim(), phone};
 			await demoRequest(`users/${encodeURIComponent(account.id)}`, {
 				method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(updated)
 			});
@@ -366,7 +374,7 @@ function UserAccountPage() {
 						<form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={saveProfile}>
 							<label className="grid gap-1.5 text-sm font-semibold" htmlFor="profile-name">Nome completo<input id="profile-name" name="name" required minLength={2} maxLength={100} defaultValue={account.name} className={inputClass} /></label>
 							<label className="grid gap-1.5 text-sm font-semibold" htmlFor="profile-email">E-mail<input id="profile-email" type="email" readOnly value={account.email} className={`${inputClass} bg-[#f8fafc]`} /></label>
-							<label className="grid gap-1.5 text-sm font-semibold" htmlFor="profile-phone">Celular<input id="profile-phone" name="phone" type="tel" required maxLength={20} defaultValue={account.phone} className={inputClass} /></label>
+							<label className="grid gap-1.5 text-sm font-semibold" htmlFor="profile-phone">Celular<input id="profile-phone" name="phone" type="tel" inputMode="tel" required maxLength={20} value={phone} onChange={event => setPhone(formatBrazilianPhone(event.target.value))} placeholder="+55 (11) 99999-9999" title="Informe um celular brasileiro com DDI +55." className={inputClass} /></label>
 							<div className="flex items-end"><button type="submit" disabled={saving} className="min-h-11 rounded-lg bg-[#6250b5] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? "Salvando..." : "Salvar perfil"}</button></div>
 						</form>
 					</section>

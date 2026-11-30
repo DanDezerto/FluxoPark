@@ -1,5 +1,7 @@
 const crypto = require("node:crypto");
 const {completeElapsedReservations} = require("./reservationJobs");
+const {hashPassword, isLegacyPasswordDigest, verifyPassword} = require("./passwords");
+const {signToken} = require("./token");
 
 const collectionModels = {
 	users: "user",
@@ -42,7 +44,8 @@ function legacy(record) {
 
 function publicAccount(account, role) {
 	const profile = role === "users" ? account.driverProfile : account.adminProfile;
-	const data = {...legacy(account), id:profile?.legacyId || account.id, name:account.name, email:account.email, phone:account.phone, passwordDigest:profile?.passwordDigest || account.passwordDigest, createdAt:account.createdAt?.toISOString?.() || account.createdAt};
+	const {password, passwordDigest, passwordDigestVersion, ...legacyData} = legacy(account);
+	const data = {...legacyData, id:profile?.legacyId || account.id, name:account.name, email:account.email, phone:account.phone, createdAt:account.createdAt?.toISOString?.() || account.createdAt};
 	if (role === "users") {
 		data.vehicles = account.vehicles.map(vehicle => ({
 			id:vehicle.id,
@@ -146,14 +149,14 @@ function publicReport(record, administratorLegacyId) {
 }
 
 function publicPartnerRequest(record, administratorLegacyId) {
+	const {password, passwordDigest, passwordDigestVersion, ...legacyData} = legacy(record);
 	return {
-		...legacy(record),
+		...legacyData,
 		id:record.id,
 		companyName:record.companyName,
 		cnpj:record.cnpj,
 		email:record.email,
 		phone:record.phone,
-		passwordDigest:record.passwordDigest,
 		status:record.status.toLowerCase(),
 		rejectionReason:record.rejectionReason,
 		reviewedAt:record.reviewedAt?.toISOString() || undefined,
@@ -161,8 +164,23 @@ function publicPartnerRequest(record, administratorLegacyId) {
 	};
 }
 
-function publicPaymentMethod(record) {
-	return {...legacy(record), id:record.id, userId:record.accountId, holder:record.holder, expiry:record.expiry, type:record.type, brand:record.brand, last4:record.last4, isDefault:record.isDefault, createdAt:record.createdAt.toISOString()};
+function publicPaymentMethod(record, legacyUserId = record.accountId) {
+	const {password, passwordDigest, passwordDigestVersion, ...data} = legacy(record);
+	return {...data, id:record.id, userId:legacyUserId, holder:record.holder, expiry:record.expiry, type:record.type, brand:record.brand, last4:record.last4, isDefault:record.isDefault, createdAt:record.createdAt.toISOString()};
+}
+
+function belongsToUser(collection, item, user) {
+	if (user.role === "admin") return true;
+	if (user.role === "driver") {
+		if (collection === "users") return item.id === user.id;
+		if (collection === "reservations" || collection === "reports") return [user.id,user.accountId].includes(item.driverId);
+		if (collection === "paymentMethods") return [user.id,user.accountId].includes(item.userId);
+		return true;
+	}
+	if (collection === "parkingAccounts") return [user.id,user.accountId].includes(item.id);
+	if (collection === "parkings") return user.parkingIds.includes(item.id);
+	if (collection === "spots") return user.parkingIds.includes(item.parkingId);
+	return true;
 }
 
 function applyFilters(items, query) {
@@ -200,13 +218,12 @@ function createPrismaRoutes(app, prisma) {
 					include:{company:{include:{parkings:{select:{id:true}}}}}
 				});
 				const membership = memberships.find(item => item.id === record.id) || memberships[0];
-				const data = asJson(record.legacyData);
+				const {password, passwordDigest, passwordDigestVersion, ...data} = asJson(record.legacyData);
 				return {
 					...data,
 					id:record.id,
 					email:record.account.email,
 					cnpj:membership?.company.cnpj,
-					passwordDigest:data.passwordDigest || record.account.passwordDigest,
 					parkingIds:membership?.company.parkings.map(item => item.id) || data.parkingIds || [],
 					createdAt:record.createdAt.toISOString()
 				};
@@ -224,7 +241,10 @@ function createPrismaRoutes(app, prisma) {
 				const admin = record.administratorId ? await prisma.adminProfile.findUnique({where:{accountId:record.administratorId}}) : null;
 				return publicPartnerRequest(record,admin?.legacyId);
 			}
-			case "paymentMethods": return publicPaymentMethod(record);
+			case "paymentMethods": {
+				const account = await prisma.account.findUnique({where:{id:record.accountId},include:{driverProfile:true}});
+				return publicPaymentMethod(record,account?.driverProfile?.legacyId || record.accountId);
+			}
 			default: throw Object.assign(new Error("Coleção não encontrada."), {statusCode:404});
 		}
 	}
@@ -249,20 +269,30 @@ function createPrismaRoutes(app, prisma) {
 		}
 	}
 
-	async function list(collection) {
+	async function list(collection, user) {
 		if (collection === "reservations") await completeElapsedReservations(prisma);
 		let records;
 		switch (collection) {
 			case "users": records = await prisma.account.findMany({where:{active:true,driverProfile:{isNot:null}}, include:{vehicles:{where:{active:true}},driverProfile:true}}); break;
 			case "administrators": records = await prisma.account.findMany({where:{active:true,adminProfile:{isNot:null}}, include:{adminProfile:true}}); break;
-			case "parkingAccounts": records = await prisma.companyMembership.findMany({where:{role:"OWNER",status:"ACTIVE"}, include:{account:true}}); break;
-			case "parkings": records = await prisma.parking.findMany({where:{active:true}}); break;
-			case "spots": records = await prisma.parkingSpot.findMany({where:{active:true}}); break;
-			case "reservations": records = await prisma.reservation.findMany({include:{transactions:true,driver:{select:{name:true,email:true,phone:true}}}}); break;
+			case "parkingAccounts": records = await prisma.companyMembership.findMany({where:{role:"OWNER",status:"ACTIVE", ...(user?.role === "parking" ? {id:user.id} : {})}, include:{account:true}}); break;
+			case "parkings": {
+				const membership = user?.role === "parking" ? await prisma.companyMembership.findFirst({where:{accountId:user.accountId,role:"OWNER",status:"ACTIVE"},include:{company:{include:{parkings:{select:{id:true}}}}}}) : null;
+				const ownedIds = membership?.company.parkings.map(item => item.id);
+				records = await prisma.parking.findMany({where:{active:true,...(user?.role === "parking" ? {id:{in:ownedIds || []}} : {})}});
+				break;
+			}
+			case "spots": {
+				const membership = user?.role === "parking" ? await prisma.companyMembership.findFirst({where:{accountId:user.accountId,role:"OWNER",status:"ACTIVE"},include:{company:{include:{parkings:{select:{id:true}}}}}}) : null;
+				const ownedIds = membership?.company.parkings.map(item => item.id);
+				records = await prisma.parkingSpot.findMany({where:{active:true,...(user?.role === "parking" ? {parkingId:{in:ownedIds || []}} : {})}});
+				break;
+			}
+			case "reservations": records = await prisma.reservation.findMany({where:user?.role === "driver" ? {driverAccountId:user.accountId} : undefined,include:{transactions:true,driver:{select:{name:true,email:true,phone:true}}}}); break;
 			case "reviews": records = await prisma.review.findMany({where:{removedAt:null}}); break;
-			case "reports": records = await prisma.report.findMany(); break;
+			case "reports": records = await prisma.report.findMany({where:user?.role === "driver" ? {driverAccountId:user.accountId} : undefined}); break;
 			case "partnerRequests": records = await prisma.partnerRequest.findMany(); break;
-			case "paymentMethods": records = await prisma.paymentMethod.findMany(); break;
+			case "paymentMethods": records = await prisma.paymentMethod.findMany({where:user?.role === "driver" ? {accountId:user.accountId} : undefined}); break;
 			default: throw Object.assign(new Error("Coleção não encontrada."), {statusCode:404});
 		}
 		const publicItems = await Promise.all(records.map(record => serialize(collection, record)));
@@ -310,6 +340,10 @@ function createPrismaRoutes(app, prisma) {
 
 	async function save(collection, input, id, patch, preserveLegacy = false) {
 		const item = {...input};
+		if (typeof item.password === "string") {
+			item.passwordDigest = await hashPassword(item.password);
+			delete item.password;
+		}
 		const key = idOf(id || item.id || `${collection}-${crypto.randomUUID()}`);
 		if (collection === "users" || collection === "administrators") {
 			const profileWhere = collection === "users" ? {driverProfile:{is:{legacyId:key}}} : {adminProfile:{is:{legacyId:key}}};
@@ -319,6 +353,9 @@ function createPrismaRoutes(app, prisma) {
 				? await prisma.account.findUnique({where:{email:String(item.email).trim().toLowerCase()},include:{vehicles:true,driverProfile:true,adminProfile:true}})
 				: null;
 			const target = existing || accountByEmail;
+			if (!patch && !preserveLegacy && !existing && accountByEmail) {
+				throw Object.assign(new Error("Já existe uma conta com este e-mail."), {statusCode:409});
+			}
 			const common = {
 				name:item.name ?? target?.name ?? "",
 				email:item.email ? String(item.email).trim().toLowerCase() : target?.email,
@@ -374,6 +411,12 @@ function createPrismaRoutes(app, prisma) {
 		}
 
 		if (collection === "parkingAccounts") {
+			if (item.partnerRequestId) {
+				const partnerRequest = await prisma.partnerRequest.findUnique({where:{id:idOf(item.partnerRequestId)}});
+				if (!partnerRequest) throw Object.assign(new Error("Solicitação de parceria não encontrada."), {statusCode:404});
+				item.passwordDigest = partnerRequest.passwordDigest;
+				delete item.partnerRequestId;
+			}
 			const email = String(item.email || "").trim().toLowerCase();
 			if (!email || !item.cnpj || !item.passwordDigest) throw Object.assign(new Error("Dados de parceiro incompletos."), {statusCode:400});
 			if (!patch && await prisma.companyMembership.findFirst({where:{status:"ACTIVE",account:{email:{equals:email,mode:"insensitive"}}}})) {
@@ -743,13 +786,75 @@ function createPrismaRoutes(app, prisma) {
 		}
 	}
 
+	app.post("/auth/login", asyncRoute(async (request, response) => {
+		const {collection, email, password} = request.body || {};
+		if (!["users", "administrators", "parkingAccounts"].includes(collection) ||
+			typeof email !== "string" || typeof password !== "string") {
+			return response.status(400).json({error:"Informe o tipo de conta, e-mail e senha."});
+		}
+		let record;
+		let digest;
+		if (collection === "users") {
+			record = await prisma.account.findFirst({
+				where:{active:true,email:{equals:email.trim().toLowerCase(),mode:"insensitive"},driverProfile:{isNot:null}},
+				include:{vehicles:{where:{active:true}},driverProfile:true}
+			});
+			digest = record?.driverProfile?.passwordDigest || record?.passwordDigest;
+		} else if (collection === "administrators") {
+			record = await prisma.account.findFirst({
+				where:{active:true,email:{equals:email.trim().toLowerCase(),mode:"insensitive"},adminProfile:{isNot:null}},
+				include:{adminProfile:true}
+			});
+			digest = record?.adminProfile?.passwordDigest || record?.passwordDigest;
+		} else {
+			record = await prisma.companyMembership.findFirst({
+				where:{status:"ACTIVE",role:"OWNER",account:{email:{equals:email.trim().toLowerCase(),mode:"insensitive"}}},
+				include:{account:true,company:{include:{parkings:{select:{id:true}}}}}
+			});
+			digest = asJson(record?.legacyData).passwordDigest || record?.account.passwordDigest;
+		}
+		if (!record || !await verifyPassword(password, digest)) {
+			return response.status(401).json({error:"E-mail ou senha incorretos."});
+		}
+		if (isLegacyPasswordDigest(digest)) {
+			const upgradedDigest = await hashPassword(password);
+			if (collection === "users") {
+				await prisma.$transaction([
+					prisma.account.update({where:{id:record.id},data:{passwordDigest:upgradedDigest}}),
+					prisma.driverProfile.update({where:{accountId:record.id},data:{passwordDigest:upgradedDigest}})
+				]);
+				record.passwordDigest = upgradedDigest;
+				record.driverProfile.passwordDigest = upgradedDigest;
+			} else if (collection === "administrators") {
+				await prisma.$transaction([
+					prisma.account.update({where:{id:record.id},data:{passwordDigest:upgradedDigest}}),
+					prisma.adminProfile.update({where:{accountId:record.id},data:{passwordDigest:upgradedDigest}})
+				]);
+				record.passwordDigest = upgradedDigest;
+				record.adminProfile.passwordDigest = upgradedDigest;
+			} else {
+				const legacyData = {...asJson(record.legacyData),passwordDigest:upgradedDigest};
+				await prisma.$transaction([
+					prisma.account.update({where:{id:record.accountId},data:{passwordDigest:upgradedDigest}}),
+					prisma.companyMembership.update({where:{id:record.id},data:{legacyData}})
+				]);
+				record.legacyData = legacyData;
+				record.account.passwordDigest = upgradedDigest;
+			}
+		}
+		const account = await serialize(collection,record);
+		const role = collection === "users" ? "driver" : collection === "administrators" ? "admin" : "parking";
+		const accountId = collection === "parkingAccounts" ? record.accountId : record.id;
+		return response.json({account,token:signToken(account,role,{accountId})});
+	}));
+
 	app.post("/admin/register", asyncRoute(async (request, response) => {
 		const {account, registrationCode} = request.body || {};
 		const suppliedCode = Buffer.from(typeof registrationCode === "string" ? registrationCode : "");
 		const expectedCode = Buffer.from(process.env.ADMIN_REGISTRATION_CODE || "administrador123");
 		const validCode = suppliedCode.length === expectedCode.length && crypto.timingSafeEqual(suppliedCode,expectedCode);
 		if (!validCode) return response.status(403).json({error:"Código de administrador inválido."});
-		if (!account || typeof account.id !== "string" || typeof account.name !== "string" || typeof account.email !== "string" || typeof account.cpf !== "string" || typeof account.passwordDigest !== "string") {
+		if (!account || typeof account.id !== "string" || typeof account.name !== "string" || typeof account.email !== "string" || typeof account.cpf !== "string" || typeof account.password !== "string") {
 			return response.status(400).json({error:"Dados de administrador incompletos."});
 		}
 		const duplicate = await prisma.adminProfile.findFirst({where:{OR:[{cpf:account.cpf},{account:{email:{equals:account.email,mode:"insensitive"}}}]}});
@@ -761,7 +866,7 @@ function createPrismaRoutes(app, prisma) {
 
 	app.get("/:collection", asyncRoute(async (request, response) => {
 		if (!collectionModels[request.params.collection]) return response.status(404).json({error:"Coleção não encontrada."});
-		const items = await list(request.params.collection);
+		const items = await list(request.params.collection,request.user);
 		response.json(applyFilters(items,request.query));
 	}));
 
@@ -769,7 +874,9 @@ function createPrismaRoutes(app, prisma) {
 		if (!collectionModels[request.params.collection]) return response.status(404).json({error:"Coleção não encontrada."});
 		const record = await findOne(request.params.collection,request.params.id);
 		if (!record) return response.status(404).json({error:"Registro não encontrado."});
-		response.json(await serialize(request.params.collection,record));
+		const item = await serialize(request.params.collection,record);
+		if (!belongsToUser(request.params.collection,item,request.user)) return response.status(404).json({error:"Registro não encontrado."});
+		response.json(item);
 	}));
 
 	app.post("/:collection", asyncRoute(async (request, response) => {
@@ -792,6 +899,7 @@ function createPrismaRoutes(app, prisma) {
 		const existing = await findOne(collection,request.params.id);
 		if (!existing) return response.status(404).json({error:"Registro não encontrado."});
 		const current = await serialize(collection,existing);
+		if (!belongsToUser(collection,current,request.user)) return response.status(404).json({error:"Registro não encontrado."});
 		const item = await save(collection,{...current,...request.body},request.params.id,true);
 		response.json(item);
 	}));
@@ -799,6 +907,10 @@ function createPrismaRoutes(app, prisma) {
 	app.delete("/:collection/:id", asyncRoute(async (request, response) => {
 		const collection = request.params.collection;
 		if (!collectionModels[collection]) return response.status(404).json({error:"Coleção não encontrada."});
+		const existing = await findOne(collection,request.params.id);
+		if (!existing || !belongsToUser(collection,await serialize(collection,existing),request.user)) {
+			return response.status(404).json({error:"Registro não encontrado."});
+		}
 		response.json(await remove(collection,request.params.id));
 	}));
 	return {save, findOne};

@@ -2,9 +2,13 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const express = require("express");
+const {hashPassword, isLegacyPasswordDigest, verifyPassword} = require("./passwords");
 require("dotenv").config({path:path.join(__dirname, ".env")});
+const {signToken} = require("./token");
+const {authenticateApi, passport} = require("./passport");
 
 const app = express();
+const apiRouter = express.Router();
 const port = Number(process.env.PORT) || 3000;
 const databaseFile = process.env.DB_FILE
 	? path.resolve(process.env.DB_FILE)
@@ -13,6 +17,8 @@ const administratorRegistrationCode = process.env.ADMIN_REGISTRATION_CODE || "ad
 let reservationCompletionTimer;
 
 app.use(express.json());
+apiRouter.use(passport.initialize());
+apiRouter.use(authenticateApi);
 
 if (process.argv.includes("--static")) {
 	app.use(express.static(path.join(__dirname, "..", "frontend", "dist")));
@@ -26,7 +32,7 @@ if (!process.env.DB_FILE) {
 	const {PrismaClient} = require("@prisma/client");
 	prisma = new PrismaClient();
 	app.locals.prisma = prisma;
-	require("./prismaRoutes")(app, prisma);
+	require("./prismaRoutes")(apiRouter, prisma);
 } else {
 function readDatabase() {
 	return JSON.parse(fs.readFileSync(databaseFile, "utf8"));
@@ -40,6 +46,25 @@ function generateId(collection) {
 	return `${collection}-${crypto.randomUUID()}`;
 }
 
+function publicRecord(item) {
+	const {password, passwordDigest, passwordDigestVersion, ...publicItem} = item;
+	return publicItem;
+}
+
+function belongsToUser(collection, item, user) {
+	if (user.role === "admin") return true;
+	if (user.role === "driver") {
+		if (collection === "users") return item.id === user.id;
+		if (collection === "reservations" || collection === "reports") return [user.id,user.accountId].includes(item.driverId);
+		if (collection === "paymentMethods") return [user.id,user.accountId].includes(item.userId);
+		return true;
+	}
+	if (collection === "parkingAccounts") return [user.id,user.accountId].includes(item.id);
+	if (collection === "parkings") return user.parkingIds.includes(item.id);
+	if (collection === "spots") return user.parkingIds.includes(item.parkingId);
+	return true;
+}
+
 function matchesFilter(item, query) {
 	return Object.entries(query).every(([key, value]) => {
 		if (key.startsWith("_") || key === "q") return true;
@@ -49,7 +74,7 @@ function matchesFilter(item, query) {
 	});
 }
 
-app.post("/admin/register", (request, response) => {
+apiRouter.post("/admin/register", async (request, response) => {
 	const {account, registrationCode} = request.body || {};
 	const suppliedCode = Buffer.from(typeof registrationCode === "string" ? registrationCode : "");
 	const expectedCode = Buffer.from(administratorRegistrationCode);
@@ -59,7 +84,7 @@ app.post("/admin/register", (request, response) => {
 	}
 	if (!account || typeof account.id !== "string" || typeof account.name !== "string" ||
 		typeof account.email !== "string" || typeof account.cpf !== "string" ||
-		typeof account.passwordDigest !== "string") {
+		typeof account.password !== "string") {
 		return response.status(400).json({error: "Dados de administrador incompletos."});
 	}
 	const database = readDatabase();
@@ -67,17 +92,50 @@ app.post("/admin/register", (request, response) => {
 	if (database.administrators.some(item => item.email.toLowerCase() === account.email.toLowerCase() || item.cpf === account.cpf)) {
 		return response.status(409).json({error: "Já existe um administrador com este e-mail ou CPF."});
 	}
-	database.administrators.push(account);
+	const storedAccount = {...account, passwordDigest:await hashPassword(account.password), passwordDigestVersion:"bcrypt-sha256"};
+	delete storedAccount.password;
+	database.administrators.push(storedAccount);
 	writeDatabase(database);
-	return response.status(201).json({...account, passwordDigest: undefined});
+	return response.status(201).json(publicRecord(storedAccount));
 });
 
-app.get("/:collection", (request, response) => {
+apiRouter.post("/auth/login", async (request, response) => {
+	const {collection, email, password} = request.body || {};
+	if (!["users", "administrators", "parkingAccounts"].includes(collection) ||
+		typeof email !== "string" || typeof password !== "string") {
+		return response.status(400).json({error:"Informe o tipo de conta, e-mail e senha."});
+	}
+	const database = readDatabase();
+	const account = (database[collection] || []).find(item => item.email?.toLowerCase() === email.trim().toLowerCase());
+	if (!account || !await verifyPassword(password, account.passwordDigest, account.passwordDigestVersion)) {
+		return response.status(401).json({error:"E-mail ou senha incorretos."});
+	}
+	if (isLegacyPasswordDigest(account.passwordDigest)) {
+		account.passwordDigest = await hashPassword(password);
+		account.passwordDigestVersion = "bcrypt-sha256";
+		writeDatabase(database);
+	}
+	return response.json({account:publicRecord(account),token:signToken(account,roleForCollection(collection))});
+});
+
+function roleForCollection(collection) {
+	return collection === "users" ? "driver" : collection === "administrators" ? "admin" : "parking";
+}
+
+apiRouter.get("/:collection", (request, response) => {
 	const database = readDatabase();
 	const items = database[request.params.collection];
 	if (!Array.isArray(items)) return response.status(404).json({error: "Coleção não encontrada."});
 
-	let result = items.filter(item => matchesFilter(item, request.query));
+	let result = items.filter(item => {
+		if (request.user?.role === "parking" && ["parkings","spots"].includes(request.params.collection)) {
+			const account = (database.parkingAccounts || []).find(entry => entry.id === request.user.id);
+			const ownedIds = account?.parkingIds || [];
+			if (request.params.collection === "parkings" && !ownedIds.includes(item.id)) return false;
+			if (request.params.collection === "spots" && !ownedIds.includes(item.parkingId)) return false;
+		}
+		return matchesFilter(item, request.query);
+	});
 	if (typeof request.query.q === "string") {
 		const term = request.query.q.toLowerCase();
 		result = result.filter(item => Object.values(item).some(value =>
@@ -97,63 +155,92 @@ app.get("/:collection", (request, response) => {
 	if (Number.isInteger(page) && page > 0 && Number.isInteger(limit) && limit > 0) {
 		result = result.slice((page - 1) * limit, page * limit);
 	}
-	response.json(result);
+	response.json(result.map(publicRecord));
 });
 
-app.get("/:collection/:id", (request, response) => {
+apiRouter.get("/:collection/:id", (request, response) => {
 	const database = readDatabase();
 	const items = database[request.params.collection];
 	if (!Array.isArray(items)) return response.status(404).json({error: "Coleção não encontrada."});
 	const item = items.find(entry => String(entry.id) === request.params.id);
 	if (!item) return response.status(404).json({error: "Registro não encontrado."});
-	response.json(item);
+	if (!belongsToUser(request.params.collection,item,request.user)) return response.status(404).json({error:"Registro não encontrado."});
+	response.json(publicRecord(item));
 });
 
-app.post("/:collection", (request, response) => {
+apiRouter.post("/:collection", async (request, response) => {
 	const database = readDatabase();
 	const collection = request.params.collection;
 	if (!Array.isArray(database[collection])) database[collection] = [];
 	const item = {...request.body, id: request.body.id || generateId(collection)};
+	if (collection === "users" && (database.users || []).some(account => account.email?.toLowerCase() === String(item.email || "").toLowerCase())) {
+		return response.status(409).json({error:"Já existe uma conta com este e-mail."});
+	}
+	if (collection === "partnerRequests" && (database.partnerRequests || []).some(entry =>
+		entry.status === "pending" && (entry.email?.toLowerCase() === String(item.email || "").toLowerCase() || entry.cnpj === item.cnpj)
+	)) return response.status(409).json({error:"Já existe uma solicitação pendente com este e-mail ou CNPJ."});
+	if (collection === "partnerRequests" && (database.parkingAccounts || []).some(entry =>
+		entry.email?.toLowerCase() === String(item.email || "").toLowerCase() || entry.cnpj === item.cnpj
+	)) return response.status(409).json({error:"Já existe uma conta parceira com este e-mail ou CNPJ."});
+	if (request.user?.role === "driver" && ["reservations","reports"].includes(collection)) item.driverId = request.user.id;
+	if (request.user?.role === "driver" && collection === "paymentMethods") item.userId = request.user.id;
+	if (collection === "parkingAccounts" && item.partnerRequestId) {
+		const partnerRequest = (database.partnerRequests || []).find(entry => entry.id === item.partnerRequestId);
+		if (!partnerRequest) return response.status(404).json({error:"Solicitação de parceria não encontrada."});
+		item.passwordDigest = partnerRequest.passwordDigest;
+		item.passwordDigestVersion = partnerRequest.passwordDigestVersion;
+		delete item.partnerRequestId;
+	}
+	if (["users", "parkingAccounts", "partnerRequests"].includes(collection) && typeof item.password === "string") {
+		item.passwordDigest = await hashPassword(item.password);
+		item.passwordDigestVersion = "bcrypt-sha256";
+		delete item.password;
+	}
 	database[collection].push(item);
 	writeDatabase(database);
-	response.status(201).json(item);
+	response.status(201).json(publicRecord(item));
 });
 
-app.put("/:collection/:id", (request, response) => {
+apiRouter.put("/:collection/:id", (request, response) => {
 	const database = readDatabase();
 	const items = database[request.params.collection];
 	if (!Array.isArray(items)) return response.status(404).json({error: "Coleção não encontrada."});
 	const index = items.findIndex(entry => String(entry.id) === request.params.id);
 	if (index === -1) return response.status(404).json({error: "Registro não encontrado."});
+	if (!belongsToUser(request.params.collection,items[index],request.user)) return response.status(404).json({error:"Registro não encontrado."});
 	const item = {...request.body, id: request.params.id};
 	items[index] = item;
 	writeDatabase(database);
-	response.json(item);
+	response.json(publicRecord(item));
 });
 
-app.patch("/:collection/:id", (request, response) => {
+apiRouter.patch("/:collection/:id", (request, response) => {
 	const database = readDatabase();
 	const items = database[request.params.collection];
 	if (!Array.isArray(items)) return response.status(404).json({error: "Coleção não encontrada."});
 	const index = items.findIndex(entry => String(entry.id) === request.params.id);
 	if (index === -1) return response.status(404).json({error: "Registro não encontrado."});
+	if (!belongsToUser(request.params.collection,items[index],request.user)) return response.status(404).json({error:"Registro não encontrado."});
 	const item = {...items[index], ...request.body, id: request.params.id};
 	items[index] = item;
 	writeDatabase(database);
-	response.json(item);
+	response.json(publicRecord(item));
 });
 
-app.delete("/:collection/:id", (request, response) => {
+apiRouter.delete("/:collection/:id", (request, response) => {
 	const database = readDatabase();
 	const items = database[request.params.collection];
 	if (!Array.isArray(items)) return response.status(404).json({error: "Coleção não encontrada."});
 	const index = items.findIndex(entry => String(entry.id) === request.params.id);
 	if (index === -1) return response.status(404).json({error: "Registro não encontrado."});
+	if (!belongsToUser(request.params.collection,items[index],request.user)) return response.status(404).json({error:"Registro não encontrado."});
 	const [removed] = items.splice(index, 1);
 	writeDatabase(database);
-	response.json(removed);
+	response.json(publicRecord(removed));
 });
 }
+
+app.use("/api", apiRouter);
 
 app.use((request, response) => {
 	response.status(404).json({error: "Rota não encontrada."});

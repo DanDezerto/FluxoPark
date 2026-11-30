@@ -84,6 +84,11 @@ horas.
 - ID da conta: `mock-administrator`
 - Coleção: `administrators`
 
-As senhas são armazenadas nos JSONs como SHA-256 para corresponder ao login
-demonstrativo do projeto. Esse formato não é apropriado para autenticação em
-produção; os perfis são apenas dados sintéticos de teste.
+Os hashes SHA-256 presentes nos arquivos de mock são legados. O login ainda os
+aceita uma vez e os substitui por bcrypt ao autenticar; novas senhas são
+armazenadas como bcrypt-SHA256 com custo 10 (salt aleatório incluído no hash).
+Para migrar o banco JSON local, execute
+`npm run db:passwords:migrate --workspace backend`; para PostgreSQL, defina
+`DATABASE_URL` e execute `npm run db:passwords:migrate:prisma --workspace backend`.
+Os perfis e credenciais continuam sendo dados sintéticos, exclusivos para
+desenvolvimento.

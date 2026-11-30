@@ -2,30 +2,28 @@ import React from "react";
 import {createRoot} from "react-dom/client";
 import {registerDemoAdministrator} from "../lib/demoAccounts.js";
 import {digitsOnly} from "../lib/paymentMethods.js";
+import {EMAIL_INPUT_PATTERN, formatCpf, isValidCpf, isValidEmail} from "../lib/formFormatting.js";
 import "../../paginaReserva.css";
 
 function AdministratorRegistrationPage() {
 	const [cpf, setCpf] = React.useState("");
 	const [error, setError] = React.useState("");
 	const [saving, setSaving] = React.useState(false);
-	function formatCpf(value) {
-		const digits = digitsOnly(value).slice(0, 11);
-		if (digits.length > 9) return `${digits.slice(0,3)}.${digits.slice(3,6)}.${digits.slice(6,9)}-${digits.slice(9)}`;
-		if (digits.length > 6) return `${digits.slice(0,3)}.${digits.slice(3,6)}.${digits.slice(6)}`;
-		if (digits.length > 3) return `${digits.slice(0,3)}.${digits.slice(3)}`;
-		return digits;
-	}
 	async function submit(event) {
 		event.preventDefault();
 		const form = new FormData(event.currentTarget);
 		const password = String(form.get("password"));
+		if (!isValidEmail(String(form.get("email") || ""))) {
+			setError("Informe um e-mail válido, incluindo um domínio como exemplo.com.");
+			return;
+		}
 		if (password !== String(form.get("confirmPassword"))) {
 			setError("As senhas não coincidem.");
 			return;
 		}
 		const normalizedCpf = digitsOnly(cpf);
-		if (normalizedCpf.length !== 11) {
-			setError("Informe um CPF com 11 dígitos.");
+		if (!isValidCpf(normalizedCpf)) {
+			setError("Informe um CPF válido, incluindo os dígitos verificadores.");
 			return;
 		}
 		setSaving(true);
@@ -50,7 +48,7 @@ function AdministratorRegistrationPage() {
 				<p className="mt-2 text-sm leading-6 text-[#68738a]">O código de cadastro é verificado pela API local; para implantação, defina `ADMIN_REGISTRATION_CODE` no ambiente do servidor.</p>
 				<form onSubmit={submit} className="mt-6 grid gap-4">
 					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="admin-name">Nome<input id="admin-name" name="name" required minLength={2} maxLength={100} autoComplete="name" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 font-normal" /></label>
-					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="admin-email">E-mail<input id="admin-email" name="email" type="email" required autoComplete="email" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 font-normal" /></label>
+					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="admin-email">E-mail<input id="admin-email" name="email" type="email" required pattern={EMAIL_INPUT_PATTERN} title="Informe um e-mail com domínio, como nome@exemplo.com." autoComplete="email" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 font-normal" /></label>
 					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="admin-cpf">CPF<input id="admin-cpf" inputMode="numeric" required maxLength={14} value={cpf} onChange={event => setCpf(formatCpf(event.target.value))} placeholder="000.000.000-00" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 font-normal" /></label>
 					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="admin-password">Senha<input id="admin-password" name="password" type="password" required minLength={8} autoComplete="new-password" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 font-normal" /></label>
 					<label className="grid gap-1.5 text-sm font-semibold" htmlFor="admin-confirm">Confirmar senha<input id="admin-confirm" name="confirmPassword" type="password" required minLength={8} autoComplete="new-password" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 font-normal" /></label>

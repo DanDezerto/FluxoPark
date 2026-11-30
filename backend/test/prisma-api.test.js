@@ -2,14 +2,25 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const supertest = require("supertest");
+const {signToken} = require("../token");
 const {completeElapsedReservations} = require("../reservationJobs");
 
 const databaseUrl = process.env.PRISMA_TEST_DATABASE_URL;
 
 test("API Prisma mantém o contrato e aplica regras de persistência", {skip:!databaseUrl}, async t => {
 	process.env.DATABASE_URL = databaseUrl;
+	process.env.JWT_SECRET ||= "prisma-test-jwt-secret-that-is-not-used-outside-tests";
 	const app = require("../server");
-	const request = supertest(app);
+	const rawRequest = supertest(app);
+	const adminToken = signToken({id:"prisma-test-admin"},"admin");
+	const request = new Proxy(rawRequest, {
+		get(target,property) {
+			if (["get","post","put","patch","delete"].includes(property)) {
+				return path => target[property](`/api${path}`).set("Authorization",`Bearer ${adminToken}`);
+			}
+			return Reflect.get(target,property);
+		}
+	});
 	const db = app.locals.prisma;
 	const prefix = `api-test-${crypto.randomUUID()}`;
 	const ids = {

@@ -1,8 +1,9 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import {demoRequest, hashDemoPassword, readDemoSession, endDemoSession} from "../lib/demoAccounts.js";
+import {demoRequest, readDemoSession, endDemoSession} from "../lib/demoAccounts.js";
 import {getSpotFeatures, SPOT_FEATURES, toggleSpotFeature} from "../lib/spotFeatures.js";
 import {DEFAULT_RATE_TIER_LIMITS, getHourlyRate, getRateTierLabels, normalizeHourlyRates, normalizeRateTierLimits, RATE_TIER_KEYS} from "../lib/parkingPricing.js";
+import {EMAIL_INPUT_PATTERN, isValidEmail} from "../lib/formFormatting.js";
 import "../../paginaReserva.css";
 
 const spotTypes = SPOT_FEATURES;
@@ -40,9 +41,7 @@ function featuresForSpot(spot) {
 }
 
 async function request(path, options) {
-	const response = await fetch(`/${path}`, options);
-	if (!response.ok) throw new Error(`Falha na API (${response.status}) ao salvar os dados.`);
-	return response.status === 204 ? null : response.json();
+	return demoRequest(path,options);
 }
 
 function ParkingAdminPage() {
@@ -88,7 +87,10 @@ function ParkingAdminPage() {
 		}
 	}
 
-	React.useEffect(() => { loadData(); }, []);
+	React.useEffect(() => {
+		if (partnerSession) loadData();
+		else setLoading(false);
+	}, []);
 
 	function editParking(item) {
 		setEditingId(item.id);
@@ -206,9 +208,23 @@ function ParkingAdminPage() {
 			const cnpj = String(formData.get("partnerCnpj") || "").replace(/\D/g, "");
 			const password = String(formData.get("partnerPassword") || "");
 			const passwordConfirm = String(formData.get("partnerPasswordConfirm") || "");
-			if (!partnerSession && (!email || cnpj.length !== 14 || password.length < 8 || password !== passwordConfirm)) {
-				setError(password !== passwordConfirm ? "As senhas não coincidem." : "Informe e-mail, CNPJ válido com 14 dígitos e senha de pelo menos 8 caracteres.");
-				return;
+			if (!partnerSession) {
+				if (!isValidEmail(email)) {
+					setError("Informe um e-mail válido, incluindo um domínio como exemplo.com.");
+					return;
+				}
+				if (cnpj.length !== 14) {
+					setError("Informe um CNPJ com 14 dígitos.");
+					return;
+				}
+				if (password.length < 8) {
+					setError("A senha deve ter pelo menos 8 caracteres.");
+					return;
+				}
+				if (password !== passwordConfirm) {
+					setError("As senhas não coincidem.");
+					return;
+				}
 			}
 			const normalizedSpots = spotRows.map(spot => ({...spot, label: spot.label.trim()}));
 			const labels = normalizedSpots.map(spot => spot.label.toLowerCase());
@@ -240,17 +256,12 @@ function ParkingAdminPage() {
 				allowsOvernight:Boolean(parking.allowsOvernight)
 			};
 			if (!partnerSession) {
-				const [accounts, requests] = await Promise.all([demoRequest("parkingAccounts"), demoRequest("partnerRequests")]);
-				if (accounts.some(account => account.email.toLowerCase() === email || account.cnpj === cnpj) ||
-					requests.some(request => request.status === "pending" && (request.email.toLowerCase() === email || request.cnpj === cnpj))) {
-					throw new Error("Já existe um cadastro ou solicitação de parceiro com este e-mail ou CNPJ.");
-				}
 				const normalizedFeatures = normalizedSpots.map(spot => ({...spot, features:featuresForSpot(spot)}));
 				await request("partnerRequests", {
 					method:"POST",
 					headers:{"Content-Type":"application/json"},
 					body:JSON.stringify({
-						id:makeId("partner-request"), email, cnpj, passwordDigest:await hashDemoPassword(password),
+						id:makeId("partner-request"), email, cnpj, password,
 						parking:payload, spots:normalizedFeatures, status:"pending", createdAt:new Date().toISOString()
 					})
 				});
@@ -330,7 +341,7 @@ function ParkingAdminPage() {
 						{!partnerSession && <fieldset className="grid gap-4 border-b border-[#edf0f5] pb-5 sm:grid-cols-2">
 							<legend className="font-display font-semibold">Conta do responsável</legend>
 							<label className="grid gap-1.5 text-sm font-semibold" htmlFor="partner-email">E-mail
-								<input id="partner-email" name="partnerEmail" type="email" autoComplete="email" required placeholder="responsavel@exemplo.com" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
+								<input id="partner-email" name="partnerEmail" type="email" autoComplete="email" required pattern={EMAIL_INPUT_PATTERN} title="Informe um e-mail com domínio, como nome@exemplo.com." placeholder="responsavel@exemplo.com" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
 							</label>
 							<label className="grid gap-1.5 text-sm font-semibold" htmlFor="partner-cnpj">CNPJ
 								<input id="partner-cnpj" name="partnerCnpj" type="text" inputMode="numeric" autoComplete="off" required minLength={18} maxLength={18} pattern="[0-9]{2}\.[0-9]{3}\.[0-9]{3}/[0-9]{4}-[0-9]{2}" onChange={event => { event.currentTarget.value = formatCnpj(event.currentTarget.value); }} placeholder="00.000.000/0000-00" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />

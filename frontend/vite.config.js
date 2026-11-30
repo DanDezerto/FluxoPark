@@ -6,6 +6,7 @@ export default defineConfig({
 	publicDir: resolve(__dirname, "public"),
 	server: {
 		proxy: {
+			"/api": "http://localhost:3000",
 			"/parkings": "http://localhost:3000",
 			"/spots": "http://localhost:3000",
 			"/reservations": "http://localhost:3000",

@@ -1,19 +1,14 @@
 const demoSessionKey = "fluxopark-demo-session";
 
-async function passwordDigest(password) {
-	const bytes = new TextEncoder().encode(password);
-	const digest = await window.crypto.subtle.digest("SHA-256", bytes);
-	return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
-export {passwordDigest as hashDemoPassword};
-
 function createId(prefix) {
 	return `${prefix}-${window.crypto?.randomUUID?.() || Math.random().toString(36).slice(2, 12)}`;
 }
 
 async function request(path, options) {
-	const response = await fetch(`/${path}`, options);
+	const session = readDemoSession();
+	const headers = new Headers(options?.headers || {});
+	if (session?.token) headers.set("Authorization", `Bearer ${session.token}`);
+	const response = await fetch(`/api/${path}`, {...options,headers});
 	if (!response.ok) {
 		const details = await response.text();
 		let message = details;
@@ -22,57 +17,53 @@ async function request(path, options) {
 		} catch {
 			message = details;
 		}
+		if (response.status === 401 && session?.token && path !== "auth/login") {
+			endDemoSession();
+			const loginPage = session.type === "admin" ? "loginAdministrador.html" : session.type === "parking" ? "loginEstacionamento.html" : "loginUsuario.html";
+			window.location.assign(loginPage);
+		}
 		throw new Error(message || `Falha na API local (${response.status}).`);
 	}
 	return response.status === 204 ? null : response.json();
 }
 
 export async function registerDemoAccount(collection, details, password) {
-	const accounts = await request(collection);
-	if (accounts.some(account => account.email.toLowerCase() === details.email.toLowerCase())) {
-		throw new Error("Já existe uma conta com este e-mail.");
-	}
 	const account = {
 		...details,
 		id: createId(collection === "users" ? "user" : "partner"),
-		passwordDigest: await passwordDigest(password),
 		createdAt: new Date().toISOString()
 	};
 	await request(collection, {
 		method: "POST",
 		headers: {"Content-Type": "application/json"},
-		body: JSON.stringify(account)
+		body: JSON.stringify({...account, password})
 	});
 	return account;
 }
 
 export async function registerDemoAdministrator(details, password, registrationCode) {
-	const administrators = await request("administrators");
-	if (administrators.some(account => account.email.toLowerCase() === details.email.toLowerCase())) {
-		throw new Error("Já existe uma conta de administrador com este e-mail.");
-	}
 	const account = {
 		...details,
 		id: createId("admin"),
-		passwordDigest: await passwordDigest(password),
 		createdAt: new Date().toISOString()
 	};
 	await request("admin/register", {
 		method: "POST",
 		headers: {"Content-Type": "application/json"},
-		body: JSON.stringify({account, registrationCode})
+		body: JSON.stringify({account: {...account, password}, registrationCode})
 	});
 	return account;
 }
 
 export async function authenticateDemoAccount(collection, email, password) {
-	const accounts = await request(collection);
-	const digest = await passwordDigest(password);
-	const account = accounts.find(item => item.email.toLowerCase() === email.trim().toLowerCase() && item.passwordDigest === digest);
-	if (!account) throw new Error("E-mail ou senha incorretos.");
+	const result = await request("auth/login", {
+		method: "POST",
+		headers: {"Content-Type": "application/json"},
+		body: JSON.stringify({collection, email:email.trim(), password})
+	});
 	const accountType = collection === "users" ? "driver" : collection === "administrators" ? "admin" : "parking";
-	window.localStorage.setItem(demoSessionKey, JSON.stringify({id: account.id, type: accountType}));
-	return account;
+	startDemoSession(result.account,accountType,result.token);
+	return result.account;
 }
 
 export function readDemoSession(expectedType) {
@@ -80,7 +71,7 @@ export function readDemoSession(expectedType) {
 	if (!value) return null;
 	try {
 		const session = JSON.parse(value);
-		if (!session.id || !["driver", "parking", "admin"].includes(session.type) || (expectedType && session.type !== expectedType)) return null;
+		if (!session.id || typeof session.token !== "string" || !["driver", "parking", "admin"].includes(session.type) || (expectedType && session.type !== expectedType)) return null;
 		return session;
 	} catch (error) {
 		console.error("A sessão demonstrativa salva está inválida.", error);
@@ -92,8 +83,9 @@ export function endDemoSession() {
 	window.localStorage.removeItem(demoSessionKey);
 }
 
-export function startDemoSession(account, type) {
-	window.localStorage.setItem(demoSessionKey, JSON.stringify({id: account.id, type}));
+export function startDemoSession(account, type, token) {
+	if (!token) throw new Error("Não foi possível iniciar uma sessão sem token de autenticação.");
+	window.localStorage.setItem(demoSessionKey, JSON.stringify({id: account.id, type,token}));
 }
 
 export {createId as createDemoId, request as demoRequest};

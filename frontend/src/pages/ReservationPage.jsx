@@ -11,6 +11,7 @@ import {calculateReservationPrice, getRateTierLabel} from "../lib/parkingPricing
 import {createReservationInterval, isWithinParkingHours} from "../lib/reservationRules.js";
 import {getSpotFeatures, SPOT_FEATURES, toggleSpotFeature} from "../lib/spotFeatures.js";
 import { reservationSchema } from "../lib/reservationSchema.js";
+import {formatBrazilianPhone} from "../lib/formFormatting.js";
 import "../../paginaReserva.css";
 
 		function localDateValue(date = new Date()) {
@@ -135,7 +136,7 @@ import "../../paginaReserva.css";
 					setDriverAccount(account);
 					setValue("driverName", account.name || "");
 					setValue("driverEmail", account.email || "");
-					setValue("driverPhone", account.phone || "");
+					setValue("driverPhone", formatBrazilianPhone(account.phone || ""));
 					if (account.vehicles?.length) setSelectedVehicleId(account.vehicles[0].id);
 				}).catch(error => {
 					console.error("Não foi possível carregar a conta do motorista para a reserva.", error);
@@ -475,6 +476,7 @@ import "../../paginaReserva.css";
 								<DriverDetailsFields
 									register={register}
 									errors={errors}
+									setValue={setValue}
 								/>
 
 								<PaymentMethodPicker
