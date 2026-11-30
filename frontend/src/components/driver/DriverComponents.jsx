@@ -187,7 +187,7 @@ export function DriverHeader({query, onQueryChange, onSelectDestination, mapRead
 				<button type="button" onClick={onSelect} aria-expanded={isSelected} className="w-full p-3.5 text-left sm:p-4">
 					<div className="flex items-start justify-between gap-3">
 						<div className="min-w-0"><div className="flex items-center gap-2"><span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${index === 0 ? "bg-[#416cf2] text-white" : "bg-[#edf0f7] text-[#52627f]"}`}>{index + 1}</span><h2 className="truncate font-display text-[15px] font-semibold text-[#172749] sm:text-base">{option.name}</h2></div><p className="mt-1 truncate pl-8 text-xs text-[#68738a]">{option.address}</p></div>
-						<span className="shrink-0 rounded-full bg-[#fff2bd] px-2 py-1 text-xs font-bold text-[#805c00]">{option.rating ? `★ ${option.rating.toFixed(1)}` : "Sem nota"}</span>
+						<span className="shrink-0 rounded-full bg-[#fff2bd] px-2 py-1 text-xs font-bold text-[#805c00]">{option.rating ? `★ ${option.rating.toFixed(1)} · Google` : "Sem nota Google"}</span>
 					</div>
 					<div className="mt-3 flex flex-wrap gap-1.5 pl-8">
 						<span className="rounded-full bg-[#e5f8ee] px-2.5 py-1 text-[11px] font-bold text-[#087548]">{priceLabel}</span>

@@ -113,9 +113,10 @@ O motorista pode:
 ### Regras importantes
 
 - A busca usa o Google Places para localizar estacionamentos em até 4 km do destino e o Routes API para calcular rotas a pé.
+- A nota exibida nos resultados vem do Google. Para associar um parceiro à ficha correta, informe seu Google Place ID no cadastro; sem esse vínculo, a correspondência automática exige nome igual e localização próxima.
 - Resultados do Google Maps são locais externos: preço e disponibilidade devem ser confirmados com o estabelecimento e eles não aceitam reservas pelo FluxoPark.
 - Somente estacionamentos parceiros cadastrados no FluxoPark podem ser reservados. A pesquisa considera no máximo dez resultados próximos para calcular rotas.
-- Cada pesquisa consulta o Places e pode calcular até dez rotas; o uso está sujeito às cotas e à cobrança do Google Cloud. Configure limites e alertas de orçamento.
+- Cada pesquisa consulta o Places incluindo nota e número de avaliações, pode consultar detalhes dos parceiros vinculados que não vierem nessa busca e calcular até dez rotas. O uso está sujeito às cotas e à cobrança do Google Cloud; configure limites e alertas de orçamento.
 - A reserva exige que exista um veículo cadastrado.
 - O cálculo do valor considera as tags da vaga e o intervalo de permanência.
 - A duração máxima da reserva é de 24 horas.

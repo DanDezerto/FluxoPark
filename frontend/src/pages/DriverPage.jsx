@@ -61,8 +61,8 @@ import "../../paginaInicialMotorista-react.css";
 						openingHours:openingHoursDescription(parking.openingHours),
 						walkingMinutes:Number.MAX_SAFE_INTEGER,
 						distanceMeters:Number.MAX_SAFE_INTEGER,
-						rating:Number(parking.rating) || 0,
-						reviewCount:Number(parking.reviewCount) || 0,
+						rating:0,
+						reviewCount:0,
 						hourlyRate,
 						features,
 						priceLevel:0,
@@ -88,8 +88,8 @@ import "../../paginaInicialMotorista-react.css";
 					openingHours:[],
 					walkingMinutes:Number.MAX_SAFE_INTEGER,
 					distanceMeters:Number.MAX_SAFE_INTEGER,
-					rating:0,
-					reviewCount:0,
+					rating:Number(place.rating) || 0,
+					reviewCount:Number(place.userRatingCount) || 0,
 					hourlyRate:0,
 					features:[],
 					priceLevel:0,
@@ -100,6 +100,17 @@ import "../../paginaInicialMotorista-react.css";
 					googleMapsURI:place.googleMapsURI
 				}];
 			});
+		}
+
+		function normalizedPlaceName(name) {
+			return String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+		}
+
+		function googlePlaceMatchesParking(parking, place) {
+			if (parking.googlePlaceId) return parking.googlePlaceId === place.id;
+			const nameMatches = normalizedPlaceName(parking.name) === normalizedPlaceName(place.displayName);
+			return nameMatches && parking.location &&
+				distanceBetween(parking.location,coordinates(place.location)) <= 100;
 		}
 
 		function parkingSearchStatus(result, destination) {
@@ -119,6 +130,12 @@ import "../../paginaInicialMotorista-react.css";
 			}
 			if (result.databaseError) {
 				messages.push(`Não foi possível carregar parceiros FluxoPark: ${result.databaseError.message || String(result.databaseError)}`);
+			}
+			if (result.ratingFailures) {
+				messages.push(`Não foi possível consultar a nota Google de ${result.ratingFailures} parceiro(s).`);
+			}
+			if (result.unlinkedPartnerRatings) {
+				messages.push(`${result.unlinkedPartnerRatings} parceiro(s) sem vínculo com um local do Google não recebeu nota Google; vincule o Place ID no cadastro do estacionamento.`);
 			}
 			return messages.join(" ");
 		}
@@ -238,47 +255,83 @@ import "../../paginaInicialMotorista-react.css";
 					console.error("Não foi possível carregar os estacionamentos parceiros do FluxoPark.", error);
 					databaseError = error;
 				}
-				const databaseCandidates = databaseOptions
-					.filter(option => option.location && distanceBetween(option.location,location) <= PARKING_SEARCH_RADIUS_METERS);
+				let googlePlaces = [];
 				let googleCandidates = [];
 				let placesError;
 				try {
 					const {places = []} = await placesRef.current.searchNearby({
-						fields:["id","displayName","formattedAddress","location","googleMapsURI"],
+						fields:["id","displayName","formattedAddress","location","googleMapsURI","rating","userRatingCount"],
 						locationRestriction:{center:coordinates(location),radius:PARKING_SEARCH_RADIUS_METERS},
 						includedTypes:["parking"],
 						maxResultCount:20
 					});
-					const registeredPlaceIds = new Set(databaseOptions.map(option => option.googlePlaceId).filter(Boolean));
-					googleCandidates = googleParkingOptions(places,registeredPlaceIds);
+					googlePlaces = places;
 				} catch(error) {
 					console.error("Não foi possível buscar estacionamentos próximos no Google Places.", error);
 					placesError = error;
 				}
+				const matchedPlaceIds = new Set();
+				const ratedDatabaseOptions = databaseOptions.map(option => {
+					const googlePlace = googlePlaces.find(place => googlePlaceMatchesParking(option,place));
+					if (!googlePlace) return option;
+					matchedPlaceIds.add(googlePlace.id);
+					return {
+						...option,
+						rating:Number(googlePlace.rating) || 0,
+						reviewCount:Number(googlePlace.userRatingCount) || 0,
+						place:googlePlace,
+						googleMapsURI:googlePlace.googleMapsURI
+					};
+				});
+				const databaseCandidates = ratedDatabaseOptions
+					.filter(option => option.location && distanceBetween(option.location,location) <= PARKING_SEARCH_RADIUS_METERS);
+				const registeredPlaceIds = new Set([
+					...ratedDatabaseOptions.map(option => option.googlePlaceId).filter(Boolean),
+					...matchedPlaceIds
+				]);
+				googleCandidates = googleParkingOptions(googlePlaces,registeredPlaceIds);
 				const candidates = [...databaseCandidates,...googleCandidates]
 					.sort((first,second) => distanceBetween(first.location,location) - distanceBetween(second.location,location))
 					.slice(0,10);
 				let routeFailures = 0;
+				let ratingFailures = 0;
 				const results = await Promise.all(candidates.map(async option => {
-					const straightLineDistance = distanceBetween(option.location,location);
+					let ratedOption = option;
+					if (option.partner && option.googlePlaceId && !option.place) {
+						const place = new placesRef.current({id:option.googlePlaceId});
+						try {
+							await place.fetchFields({fields:["rating","userRatingCount","googleMapsURI"]});
+							ratedOption = {
+								...option,
+								rating:Number(place.rating) || 0,
+								reviewCount:Number(place.userRatingCount) || 0,
+								place,
+								googleMapsURI:place.googleMapsURI
+							};
+						} catch(error) {
+							ratingFailures += 1;
+							console.warn(`Não foi possível consultar a nota Google de ${option.name}.`, error);
+						}
+					}
+					const straightLineDistance = distanceBetween(ratedOption.location,location);
 					let distanceMeters = Math.round(straightLineDistance);
 					let walkingMinutes = Number.MAX_SAFE_INTEGER;
 					try {
-						const result = await routesRef.current.computeRoutes({origin:option.location, destination:location, travelMode:"WALKING", fields:["distanceMeters","durationMillis","path","viewport"]});
+						const result = await routesRef.current.computeRoutes({origin:ratedOption.location, destination:location, travelMode:"WALKING", fields:["distanceMeters","durationMillis","path","viewport"]});
 						const route = result.routes?.[0];
 						if (route) {
 							distanceMeters = route.distanceMeters;
 							walkingMinutes = Math.max(1, Math.round(route.durationMillis / 60000));
-							routesByIdRef.current.set(option.id, route);
+							routesByIdRef.current.set(ratedOption.id, route);
 						} else {
 							routeFailures += 1;
 						}
 					} catch(error) {
 						routeFailures += 1;
-						console.warn(`Não foi possível calcular a rota a pé para ${option.name}.`, error);
+						console.warn(`Não foi possível calcular a rota a pé para ${ratedOption.name}.`, error);
 					}
 					return {
-						...option,
+						...ratedOption,
 						walkingMinutes,
 						distanceMeters
 					};
@@ -290,7 +343,8 @@ import "../../paginaInicialMotorista-react.css";
 				setDestinationName(label);
 				setSelected(null);
 				updateMapMarkers(results, location);
-				return {count:results.length,routeFailures,placesError,databaseError};
+				const unlinkedPartnerRatings = results.filter(option => option.partner && !option.place && !option.googlePlaceId).length;
+				return {count:results.length,routeFailures,placesError,databaseError,ratingFailures,unlinkedPartnerRatings};
 			}
 			const optionsRef = React.useRef([]);
 
@@ -385,9 +439,9 @@ import "../../paginaInicialMotorista-react.css";
 			async function expandPlace(option) {
 				if (!option.place || option.detailsLoaded) return;
 				try {
-					await option.place.fetchFields({fields:["formattedAddress","nationalPhoneNumber","regularOpeningHours","photos","reviews","userRatingCount","googleMapsURI"]});
+					await option.place.fetchFields({fields:["formattedAddress","nationalPhoneNumber","regularOpeningHours","photos","reviews","rating","userRatingCount","googleMapsURI"]});
 					const details = option.place;
-					const updated = {...option, address:details.formattedAddress || option.address, phone:details.nationalPhoneNumber, openingHours:details.regularOpeningHours?.weekdayDescriptions || [], photos:details.photos?.slice(0,4).map(photo => photo.getURI({maxWidth:240,maxHeight:120})) || [], reviews:details.reviews || [], reviewCount:details.userRatingCount || 0, googleMapsURI:details.googleMapsURI || option.googleMapsURI, detailsLoaded:true};
+					const updated = {...option, address:details.formattedAddress || option.address, phone:details.nationalPhoneNumber, openingHours:details.regularOpeningHours?.weekdayDescriptions || [], photos:details.photos?.slice(0,4).map(photo => photo.getURI({maxWidth:240,maxHeight:120})) || [], reviews:details.reviews || [], rating:Number(details.rating) || option.rating || 0, reviewCount:Number(details.userRatingCount) || option.reviewCount || 0, googleMapsURI:details.googleMapsURI || option.googleMapsURI, detailsLoaded:true};
 					optionsRef.current = optionsRef.current.map(item => item.id === option.id ? updated : item);
 					setOptions(optionsRef.current);
 				} catch(error) {

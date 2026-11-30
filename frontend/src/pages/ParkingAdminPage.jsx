@@ -350,7 +350,7 @@ function ParkingAdminPage() {
 							<label className="grid gap-1.5 text-sm font-semibold sm:col-span-2" htmlFor="parking-address">Endereço
 								<input id="parking-address" value={parking.address} onChange={event => setParking({...parking, address: event.target.value})} required maxLength={180} className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
 							</label>
-							<label className="grid gap-1.5 text-sm font-semibold sm:col-span-2" htmlFor="google-place-id">ID de lugar do Google Maps <span className="font-normal text-[#758098]">Opcional; use para vincular um local do Maps</span>
+							<label className="grid gap-1.5 text-sm font-semibold sm:col-span-2" htmlFor="google-place-id">ID de lugar do Google Maps <span className="font-normal text-[#758098]">Opcional; vincula com precisão a nota e os dados públicos do estabelecimento</span>
 								<input id="google-place-id" value={parking.googlePlaceId || ""} onChange={event => setParking({...parking, googlePlaceId: event.target.value})} maxLength={180} placeholder="ChIJ..." className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
 							</label>
 							<label className="grid gap-1.5 text-sm font-semibold" htmlFor="parking-rating">Avaliação
