@@ -244,8 +244,17 @@ aplica migrações Prisma e inicia o backend servindo a aplicação estática.
    - `DATABASE_URL`: URL do Transaction Pooler do Supabase.
    - `DIRECT_URL`: URL do Session Pooler do Supabase.
    - `ADMIN_REGISTRATION_CODE`: defina um código forte e exclusivo.
+   - `GOOGLE_MAPS_API_KEY`: chave do Google Maps Platform usada pelo frontend.
 3. Aguarde o build e confira se o serviço fica saudável. O Render fornece a
    variável `PORT`; não é necessário defini-la manualmente.
+
+O build gera `frontend/public/config.local.js` a partir de
+`GOOGLE_MAPS_API_KEY`; não crie nem versione esse arquivo. A chave será
+entregue ao navegador, portanto não é secreta: no Google Cloud, restrinja-a
+por referência HTTP ao domínio `https://fluxopark.onrender.com/*` e limite as
+APIs permitidas a Maps JavaScript API, Places API (New) e Routes API. Essas
+APIs também precisam estar habilitadas no projeto Google Cloud com faturamento
+ativo. Após alterar a variável ou as restrições, faça um novo deploy.
 
 O plano Free pode suspender o serviço quando estiver ocioso e causar demora na
 primeira requisição após a suspensão. Esta configuração é para demonstração:

@@ -4,7 +4,7 @@ services:
     runtime: node
     region: oregon
     plan: free
-    buildCommand: npm ci --include=dev && npm run prisma:generate --workspace backend && cd backend && npx prisma migrate deploy && cd .. && npm run build --workspace frontend
+    buildCommand: npm ci --include=dev && npm run prisma:generate --workspace backend && cd backend && npx prisma migrate deploy && cd .. && node frontend/scripts/generate-render-config.js && npm run build --workspace frontend
     startCommand: npm run start --workspace backend
     healthCheckPath: /
     envVars:
@@ -15,4 +15,6 @@ services:
       - key: DIRECT_URL
         sync: false
       - key: ADMIN_REGISTRATION_CODE
+        sync: false
+      - key: GOOGLE_MAPS_API_KEY
         sync: false
