@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: fluxopark
+    runtime: node
+    region: oregon
+    plan: free
+    buildCommand: npm ci --include=dev && npm run prisma:generate --workspace backend && cd backend && npx prisma migrate deploy && cd .. && npm run build --workspace frontend
+    startCommand: npm run start --workspace backend
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: ADMIN_REGISTRATION_CODE
+        sync: false

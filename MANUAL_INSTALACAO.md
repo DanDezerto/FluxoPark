@@ -230,3 +230,25 @@ Verifique:
 ## 11. Observação final
 
 Este manual cobre a execução local e de demonstração do FluxoPark. Para uso em produção, o sistema deve contar com autenticação segura, autorização, armazenamento de senhas e integração real com processamento de pagamentos e gerenciamento de identidade.
+
+## 12. Publicar uma demonstração no Render
+
+O arquivo `render.yaml` configura um serviço web Node.js que compila o frontend,
+aplica migrações Prisma e inicia o backend servindo a aplicação estática.
+
+1. Inclua no Git as alterações do deploy e todas as migrações Prisma, inclusive
+   `backend/prisma/migrations/20261122215509_init/migration.sql`, que já foi
+   aplicada no Supabase. Conecte o repositório `DanDezerto/FluxoPark` ao Render
+   como um Blueprint, usando o `render.yaml`.
+2. No Render, informe os valores secretos solicitados:
+   - `DATABASE_URL`: URL do Transaction Pooler do Supabase.
+   - `DIRECT_URL`: URL do Session Pooler do Supabase.
+   - `ADMIN_REGISTRATION_CODE`: defina um código forte e exclusivo.
+3. Aguarde o build e confira se o serviço fica saudável. O Render fornece a
+   variável `PORT`; não é necessário defini-la manualmente.
+
+O plano Free pode suspender o serviço quando estiver ocioso e causar demora na
+primeira requisição após a suspensão. Esta configuração é para demonstração:
+o projeto ainda não implementa autenticação e autorização adequadas para
+produção. Não use dados pessoais ou financeiros reais. O mapa também exige uma
+chave do Google Maps com restrição ao domínio publicado.
