@@ -1523,6 +1523,8 @@
     }
   ],
   "paymentMethods": [],
+  "payments": [],
+  "paymentEvents": [],
   "reports": [
     {
       "id": "report-849014f4-416d-4096-ac46-07c95ff0ced9",

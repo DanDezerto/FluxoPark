@@ -246,20 +246,23 @@ export function ReservationHeader({onBack}) {
 			</fieldset>;
 		}
 
-		export function PaymentMethodPicker({paymentMethod, onChange, methods, selectedCardId, onSelectCard}) {
+		export function PaymentMethodPicker({paymentMethod, onChange, methods, selectedCardId, onSelectCard, pixAvailable, canStartPayment}) {
 			return <fieldset className="border-t border-[#edf0f5] pt-5">
-				<legend className="font-display text-lg font-semibold">Forma de pagamento (demonstração)</legend>
+				<legend className="font-display text-lg font-semibold">Forma de pagamento</legend>
 				<div className="mt-3 grid gap-3 sm:grid-cols-2">
 					{["Pix", ...methods.map(method => `Cartão ${method.brand} •••• ${method.last4}`), "Novo cartão"].map(method => {
 						const card = methods.find(item => method === `Cartão ${item.brand} •••• ${item.last4}`);
+						const pixUnavailable = method === "Pix" && !pixAvailable;
 						const selected = card ? paymentMethod === "Card" && selectedCardId === card.id : method === "Novo cartão" ? paymentMethod === "NewCard" : paymentMethod === method;
-						return <label key={card?.id || method} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-4 text-sm font-semibold transition ${selected ? "border-[#7c3aed] bg-[#faf8ff] text-[#5125a7]" : "border-[#d9dee8] hover:border-[#b8a6dc]"}`}>
-							<input type="radio" name="paymentMethod" checked={selected} onChange={() => card ? onSelectCard(card.id) : onChange(method === "Novo cartão" ? "NewCard" : method)} className="accent-[#7c3aed]" />
-							{card ? `${card.brand} •••• ${card.last4} · ${card.type === "credit" ? "Crédito" : "Débito"}` : method}
+						return <label key={card?.id || method} className={`flex min-h-12 items-center gap-3 rounded-lg border px-4 text-sm font-semibold transition ${pixUnavailable ? "cursor-not-allowed bg-[#f8fafc] text-[#8992a4]" : "cursor-pointer"} ${selected ? "border-[#7c3aed] bg-[#faf8ff] text-[#5125a7]" : "border-[#d9dee8] hover:border-[#b8a6dc]"}`}>
+							<input type="radio" name="paymentMethod" checked={selected} disabled={pixUnavailable} onChange={() => card ? onSelectCard(card.id) : onChange(method === "Novo cartão" ? "NewCard" : method)} className="accent-[#7c3aed]" />
+							{card ? `${card.brand} •••• ${card.last4} · ${card.type === "credit" ? "Crédito" : "Débito"}` : pixUnavailable ? "Pix (chave não cadastrada)" : method}
 						</label>;
 					})}
 				</div>
-				{methods.length === 0 && <p className="mt-2 text-xs text-[#758098]">Não há cartões salvos. Você pode cadastrar um na etapa de pagamento ou em <a href="metodosPagamento.html" className="font-semibold text-[#6236bc] underline">Meus métodos de pagamento</a>.</p>}
+				{!pixAvailable && <p className="mt-2 text-xs text-[#758098]">Este estacionamento ainda não cadastrou uma chave Pix. Escolha um cartão para continuar.</p>}
+				{!canStartPayment && <p role="note" className="mt-2 text-xs text-[#785713]">Checkout indisponível: nenhum provedor foi configurado. No desenvolvimento local, habilite o simulador para testar.</p>}
+				{methods.length === 0 && <p className="mt-2 text-xs text-[#758098]">Não há cartões salvos. O cadastro de cartões será habilitado após a integração com o checkout seguro do provedor.</p>}
 			</fieldset>;
 		}
 
@@ -293,101 +296,71 @@ export function ReservationHeader({onBack}) {
 			</section>;
 		}
 
-		export function PaymentStep({paymentMethod, price, hourlyRate, rateTierLabel, parkingName, reservationDate, reservationTime, endTime, endDate, spotType, spotLabel, paymentCode, savedCard, onBack, onComplete, isSubmitting, error}) {
-			const [qrDataUrl, setQrDataUrl] = React.useState("");
-			const [qrError, setQrError] = React.useState("");
+		export function PaymentStep({paymentMethod, payment, amount, hourlyRate, rateTierLabel, parkingName, reservationDate, reservationTime, endTime, endDate, spotType, spotLabel, simulatorEnabled, onBack, onSimulate, isSubmitting, error}) {
 			const [copyStatus, setCopyStatus] = React.useState("");
-			const [cardNumber, setCardNumber] = React.useState("");
-			const [expiry, setExpiry] = React.useState("");
-			const [holder, setHolder] = React.useState("");
-			const [cardType, setCardType] = React.useState("credit");
-			const [saveCard, setSaveCard] = React.useState(false);
-			const [cardError, setCardError] = React.useState("");
-			const pixPayload = `FLUXOPARK-DEMO-NAO-PAGAVEL|${paymentCode}|${price.toFixed(2)}`;
-			const formattedPrice = `R$ ${price.toFixed(2).replace(".", ",")}`;
-			React.useEffect(() => {
-				if (paymentMethod !== "Pix") return undefined;
-				let cancelled = false;
-				QRCode.toDataURL(pixPayload, {errorCorrectionLevel:"M", margin:2, width:240}).then(dataUrl => {
-					if (!cancelled) setQrDataUrl(dataUrl);
-				}).catch(generationError => {
-					console.error("Não foi possível gerar o QR code demonstrativo.", generationError);
-					if (!cancelled) setQrError("Não foi possível gerar o QR code. Tente voltar e avançar novamente.");
-				});
-				return () => {cancelled = true;};
-			}, [paymentMethod, pixPayload]);
+			const formattedPrice = `R$ ${Number(amount).toFixed(2).replace(".", ",")}`;
+			const paymentStatusLabels = {
+				pending:"Aguardando pagamento",
+				paid:"Pagamento confirmado",
+				expired:"Cobrança expirada",
+				failed:"Pagamento não concluído",
+				cancelled:"Cobrança cancelada"
+			};
 			async function copyPixCode() {
 				try {
-					await navigator.clipboard.writeText(pixPayload);
-					setCopyStatus("Código de demonstração copiado.");
+					await navigator.clipboard.writeText(payment.pixCopyPaste);
+					setCopyStatus("Código Pix copia e cola copiado.");
 				} catch (copyError) {
-					console.error("Não foi possível copiar o código PIX demonstrativo.", copyError);
+					console.error("Não foi possível copiar o código Pix.", copyError);
 					setCopyStatus("Não foi possível copiar automaticamente. Selecione e copie o código exibido.");
 				}
-			}
-			function submitCard(event) {
-				event.preventDefault();
-				const number = digitsOnly(cardNumber);
-				if (number.length < 13 || number.length > 19 || !cardExpiryIsValid(expiry) || digitsOnly(event.currentTarget.elements.cvv.value).length < 3) {
-					setCardError("Confira o número, a validade futura e o código de segurança do cartão.");
-					return;
-				}
-				setCardError("");
-				onComplete(saveCard ? {
-					holder:holder.trim().toUpperCase(), expiry, type:cardType,
-					brand:identifyCardBrand(number), last4:number.slice(-4)
-				} : null);
 			}
 			return <div className="min-h-screen bg-[#f8fafc] text-[#172749]">
 				<ReservationHeader onBack={onBack} />
 				<main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
 					<section className="rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm sm:p-8" aria-labelledby="payment-title">
 						<p className="text-xs font-bold uppercase tracking-[0.16em] text-[#7c3aed]">Etapa final</p><h1 id="payment-title" className="mt-2 font-display text-3xl font-semibold">Pagamento</h1>
-						<p className="mt-2 text-sm leading-6 text-[#68738a]">Método escolhido: <strong>{savedCard ? `${savedCard.brand} •••• ${savedCard.last4}` : paymentMethod === "NewCard" ? "Novo cartão" : paymentMethod}</strong>. Simulação, sem cobrança real.</p>
+						<p className="mt-2 text-sm leading-6 text-[#68738a]">Método escolhido: <strong>{paymentMethod}</strong>. Nenhuma cobrança real será iniciada enquanto o provedor não estiver integrado.</p>
 						<div className="mt-5 grid gap-2 rounded-xl bg-[#f8fafc] p-4 text-sm sm:grid-cols-2">
 							<p><span className="text-[#68738a]">Estacionamento:</span> <strong>{parkingName}</strong></p><p><span className="text-[#68738a]">Vaga:</span> <strong>{spotType} {spotLabel}</strong></p>
 							<p><span className="text-[#68738a]">Período:</span> <strong>{new Intl.DateTimeFormat("pt-BR").format(new Date(`${reservationDate}T12:00:00`))} · {reservationTime}–{endTime}{endDate !== reservationDate ? ` (${new Intl.DateTimeFormat("pt-BR").format(new Date(`${endDate}T12:00:00`))})` : ""}</strong></p>
 							<p><span className="text-[#68738a]">Tarifa aplicada ({rateTierLabel}):</span> <strong>R$ {hourlyRate.toFixed(2).replace(".", ",")}/h</strong></p>
 							<p><span className="text-[#68738a]">Total:</span> <strong className="text-[#7c3aed]">{formattedPrice}</strong></p>
 						</div>
-						{paymentMethod === "Pix" ? <section className="mt-6 grid justify-items-center gap-4 rounded-xl border border-[#e9e5f5] p-5 text-center" aria-label="Pagamento demonstrativo por Pix">
-							<h2 className="font-display text-xl font-semibold">QR code de demonstração</h2><p className="max-w-md text-sm leading-6 text-[#68738a]">Este QR code contém apenas um texto de teste; não é um código Pix pagável.</p>
-							{qrDataUrl ? <img src={qrDataUrl} alt="QR code com texto de demonstração não pagável" className="h-60 w-60 rounded-lg border border-[#e5e7eb] p-2" /> : qrError ? <p role="alert" className="text-sm text-red-700">{qrError}</p> : <p role="status" className="text-sm text-[#68738a]">Gerando QR code...</p>}
-							<textarea aria-label="Código demonstrativo não pagável" readOnly value={pixPayload} rows={3} className="w-full resize-none rounded-lg border border-[#d9dee8] bg-[#f8fafc] p-3 font-mono text-xs" />
-							<button type="button" onClick={copyPixCode} className="min-h-11 rounded-lg border border-[#7c3aed] px-5 text-sm font-semibold text-[#6236bc]">Copiar código</button>{copyStatus && <p role="status" className="text-sm text-[#526079]">{copyStatus}</p>}
+						<section className="mt-6 grid gap-4 rounded-xl border border-[#e9e5f5] p-5" aria-label="Estado do pagamento">
+							<div><h2 className="font-display text-xl font-semibold">{paymentStatusLabels[payment.status] || "Pagamento pendente"}</h2><p className="mt-1 text-sm leading-5 text-[#68738a]">Reserva {payment.reservationCode} · vence às {new Intl.DateTimeFormat("pt-BR", {hour:"2-digit", minute:"2-digit"}).format(new Date(payment.expiresAt))}.</p></div>
+							{paymentMethod === "Pix" && payment.pixQrCodeDataUrl && <img src={payment.pixQrCodeDataUrl} alt="QR Code Pix fornecido pelo provedor de pagamentos" className="mx-auto h-60 w-60 rounded-lg border border-[#e5e7eb] p-2" />}
+							{paymentMethod === "Pix" && payment.pixCopyPaste && <>
+								<textarea aria-label="Código Pix copia e cola" readOnly value={payment.pixCopyPaste} rows={4} className="w-full resize-none rounded-lg border border-[#d9dee8] bg-[#f8fafc] p-3 font-mono text-xs" />
+								<button type="button" onClick={copyPixCode} className="min-h-11 rounded-lg border border-[#7c3aed] px-5 text-sm font-semibold text-[#6236bc]">Copiar código Pix</button>
+								{copyStatus && <p role="status" className="text-sm text-[#526079]">{copyStatus}</p>}
+							</>}
+							{payment.status === "pending" && <p className="rounded-lg border border-[#f1dfae] bg-[#fff9e9] px-3 py-2.5 text-sm leading-5 text-[#785713]">
+								{paymentMethod === "Pix"
+									? payment.pixCopyPaste ? "Confira o favorecido e o valor no aplicativo do banco. A confirmação virá do provedor." : "A integração Pix ainda não está configurada. Nenhum QR pagável foi gerado."
+									: payment.checkoutUrl ? "Continue no checkout seguro do provedor para pagar com cartão." : "O checkout seguro de cartões ainda não está configurado. Não informe dados de cartão neste protótipo."}
+							</p>}
 							{error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-							<button type="button" onClick={() => onComplete(null)} disabled={isSubmitting} className="min-h-12 w-full rounded-lg bg-[#7c3aed] px-5 text-sm font-semibold text-white disabled:opacity-60">{isSubmitting ? "Registrando..." : `Confirmar pagamento de ${formattedPrice}`}</button>
-						</section> : savedCard ? <section className="mt-6 grid gap-4 rounded-xl border border-[#e9e5f5] p-5">
-							<p className="text-sm">Pagamento simulado com <strong>{savedCard.brand} •••• {savedCard.last4}</strong> ({savedCard.type === "credit" ? "crédito" : "débito"}).</p>
-							{error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-							<button type="button" onClick={() => onComplete(null)} disabled={isSubmitting} className="min-h-12 rounded-lg bg-[#7c3aed] px-5 text-sm font-semibold text-white disabled:opacity-60">{isSubmitting ? "Registrando..." : `Confirmar pagamento de ${formattedPrice}`}</button>
-						</section> : <form className="mt-6 grid gap-4 rounded-xl border border-[#e9e5f5] p-5" onSubmit={submitCard}>
-							<div><h2 className="font-display text-xl font-semibold">Cadastrar cartão para esta reserva</h2><p className="mt-1 text-sm leading-5 text-[#68738a]">Digite números e validade; a formatação é automática.</p></div>
-							<label className="grid gap-1.5 text-sm font-semibold" htmlFor="card-holder">Nome impresso no cartão<input id="card-holder" required maxLength={100} value={holder} onChange={event => setHolder(event.target.value.toUpperCase())} autoComplete="cc-name" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 font-normal uppercase" /></label>
-							<label className="grid gap-1.5 text-sm font-semibold" htmlFor="card-number">Número do cartão<input id="card-number" required inputMode="numeric" autoComplete="cc-number" value={cardNumber} onChange={event => setCardNumber(formatCardNumber(event.target.value))} className="min-h-11 rounded-lg border border-[#d9dee8] px-3 font-normal" placeholder="0000 0000 0000 0000" /></label>
-							<div className="grid gap-4 sm:grid-cols-3">
-								<label className="grid gap-1.5 text-sm font-semibold" htmlFor="card-expiry">Validade<input id="card-expiry" required inputMode="numeric" autoComplete="cc-exp" value={expiry} onChange={event => setExpiry(formatCardExpiry(event.target.value))} className="min-h-11 rounded-lg border border-[#d9dee8] px-3 font-normal" placeholder="MM/AA" /></label>
-								<label className="grid gap-1.5 text-sm font-semibold" htmlFor="card-cvv">CVV<input id="card-cvv" name="cvv" required type="password" inputMode="numeric" autoComplete="cc-csc" minLength={3} maxLength={4} pattern="[0-9]{3,4}" className="min-h-11 rounded-lg border border-[#d9dee8] px-3 font-normal" placeholder="000" /></label>
-								<label className="grid gap-1.5 text-sm font-semibold" htmlFor="card-type">Função<select id="card-type" value={cardType} onChange={event => setCardType(event.target.value)} className="min-h-11 rounded-lg border border-[#d9dee8] bg-white px-3 font-normal"><option value="credit">Crédito</option><option value="debit">Débito</option></select></label>
-							</div>
-							<label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={saveCard} onChange={event => setSaveCard(event.target.checked)} className="accent-[#7c3aed]" />Salvar este cartão nos meus métodos de pagamento</label>
-							<p className="rounded-lg border border-[#f1dfae] bg-[#fff9e9] px-3 py-2.5 text-xs leading-5 text-[#785713]">Protótipo: CVV e número completo nunca são armazenados. Use somente dados fictícios.</p>
-							{(cardError || error) && <p role="alert" className="text-sm text-red-700">{cardError || error}</p>}
-							<button type="submit" disabled={isSubmitting} className="min-h-12 rounded-lg bg-[#7c3aed] px-5 text-sm font-semibold text-white disabled:opacity-60">{isSubmitting ? "Registrando..." : `Simular pagamento de ${formattedPrice}`}</button>
-						</form>}
-						<p className="mt-4 text-center text-xs leading-5 text-[#758098]">Nenhuma cobrança real será feita; somente a reserva demonstrativa será gravada.</p>
+							{simulatorEnabled && payment.status === "pending" && <div className="grid gap-2 sm:grid-cols-3">
+								<button type="button" onClick={() => onSimulate("paid")} disabled={isSubmitting} className="min-h-11 rounded-lg bg-[#7c3aed] px-3 text-sm font-semibold text-white disabled:opacity-60">Simular aprovação</button>
+								<button type="button" onClick={() => onSimulate("failed")} disabled={isSubmitting} className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-semibold disabled:opacity-60">Simular falha</button>
+								<button type="button" onClick={() => onSimulate("expired")} disabled={isSubmitting} className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-semibold disabled:opacity-60">Simular expiração</button>
+							</div>}
+							<button type="button" onClick={onBack} disabled={isSubmitting} className="min-h-11 rounded-lg border border-[#d9dee8] px-4 text-sm font-semibold disabled:opacity-60">Voltar à reserva</button>
+						</section>
 					</section>
 				</main>
 			</div>;
 		}
 
 		export function ReservationConfirmation({reservation, code, parkingAddress}) {
+			const isSimulatedPayment = reservation.paymentStatus === "simulated_paid";
 			return <main className="mx-auto flex min-h-screen max-w-3xl items-center px-4 py-10 sm:px-6">
 				<section className="w-full rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-sm sm:p-10" aria-labelledby="confirmation-title">
 					<div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#e9f8ef] text-3xl font-bold text-[#13834f]" aria-hidden="true">✓</div>
-					<p className="mt-6 text-center text-xs font-bold uppercase tracking-[0.16em] text-[#7c3aed]">Solicitação registrada nesta demonstração</p>
-					<h1 id="confirmation-title" className="mt-2 text-center font-display text-3xl font-semibold text-[#172749]">Reserva simulada!</h1>
-					<p className="mt-3 text-center text-sm leading-6 text-[#68738a]">Obrigado, {reservation.driverName}. A reserva foi registrada na API local para demonstração. Nenhum pagamento real foi processado.</p>
+					<p className="mt-6 text-center text-xs font-bold uppercase tracking-[0.16em] text-[#7c3aed]">{isSimulatedPayment ? "Simulação local" : "Pagamento aprovado"}</p>
+					<h1 id="confirmation-title" className="mt-2 text-center font-display text-3xl font-semibold text-[#172749]">{isSimulatedPayment ? "Reserva de teste confirmada!" : "Reserva confirmada!"}</h1>
+					<p className="mt-3 text-center text-sm leading-6 text-[#68738a]">Obrigado, {reservation.driverName}. {isSimulatedPayment ? "O estado foi atualizado pelo simulador local; nenhuma transação real aconteceu." : "O provedor confirmou o pagamento e a reserva foi registrada."}</p>
 					<div className="mt-7 rounded-xl bg-[#f8fafc] p-5">
 						<div className="flex items-center justify-between gap-4 border-b border-[#e5e7eb] pb-4"><span className="text-sm text-[#68738a]">Código de demonstração</span><strong className="font-display text-lg text-[#172749]">{code}</strong></div>
 						<dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
@@ -396,13 +369,13 @@ export function ReservationHeader({onBack}) {
 							<div><dt className="text-[#68738a]">Período</dt><dd className="mt-1 font-semibold">{new Intl.DateTimeFormat("pt-BR").format(new Date(reservation.startAt))} · {new Intl.DateTimeFormat("pt-BR", {hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(new Date(reservation.startAt))}–{new Intl.DateTimeFormat("pt-BR", {hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(new Date(reservation.endAt))}{new Date(reservation.startAt).toDateString() !== new Date(reservation.endAt).toDateString() ? ` (${new Intl.DateTimeFormat("pt-BR").format(new Date(reservation.endAt))})` : ""}</dd></div>
 							<div><dt className="text-[#68738a]">Veículo</dt><dd className="mt-1 font-semibold">{reservation.vehiclePlate} · {reservation.vehicleModel}</dd></div>
 							<div><dt className="text-[#68738a]">Duração e vaga</dt><dd className="mt-1 font-semibold">{Number(reservation.durationHours).toFixed(2)} h · {reservation.spotType} {reservation.spotLabel}</dd></div>
-							<div><dt className="text-[#68738a]">Pagamento selecionado</dt><dd className="mt-1 font-semibold">{reservation.paymentMethod} (simulação)</dd></div>
+							<div><dt className="text-[#68738a]">Pagamento selecionado</dt><dd className="mt-1 font-semibold">{reservation.paymentMethod}{isSimulatedPayment ? " (simulação local)" : " (confirmado)"}</dd></div>
 							<div><dt className="text-[#68738a]">E-mail</dt><dd className="mt-1 font-semibold">{reservation.driverEmail}</dd></div>
 							<div><dt className="text-[#68738a]">Celular</dt><dd className="mt-1 font-semibold">{reservation.driverPhone}</dd></div>
 							<div><dt className="text-[#68738a]">Total estimado</dt><dd className="mt-1 font-semibold">R$ {Number(reservation.totalAmount).toFixed(2).replace(".", ",")}</dd></div>
 						</dl>
 					</div>
-					<p className="mt-4 text-center text-xs leading-5 text-[#758098]">A reserva e a disponibilidade são persistidas no PostgreSQL; o pagamento continua simulado.</p>
+					<p className="mt-4 text-center text-xs leading-5 text-[#758098]">A reserva é persistida pela API local. O simulador não movimenta dinheiro; a integração com o provedor ainda não está configurada.</p>
 					<a href="paginaInicialMotorista.html" className="mt-7 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#1d2b52] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#2c4177]">Voltar para a busca</a>
 				</section>
 			</main>;

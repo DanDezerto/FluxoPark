@@ -4,6 +4,7 @@ import {demoRequest, readDemoSession, endDemoSession} from "../lib/demoAccounts.
 import {getSpotFeatures, SPOT_FEATURES, toggleSpotFeature} from "../lib/spotFeatures.js";
 import {DEFAULT_RATE_TIER_LIMITS, getHourlyRate, getRateTierLabels, normalizeHourlyRates, normalizeRateTierLimits, RATE_TIER_KEYS} from "../lib/parkingPricing.js";
 import {EMAIL_INPUT_PATTERN, isValidEmail} from "../lib/formFormatting.js";
+import {isValidPixKey, normalizePixKey, PIX_KEY_TYPES} from "../lib/pix.js";
 import "../../paginaReserva.css";
 
 const spotTypes = SPOT_FEATURES;
@@ -13,6 +14,8 @@ const emptyHourlyRates = () => Object.fromEntries(spotTypes.map(type => [type, O
 const emptyParking = {
 	name: "",
 	address: "",
+	pixKeyType: "",
+	pixKey: "",
 	googlePlaceId: "",
 	partner: true,
 	rating: "",
@@ -97,6 +100,8 @@ function ParkingAdminPage() {
 		setParking({
 			...emptyParking,
 			...item,
+			pixKeyType: item.pixKeyType || "",
+			pixKey: item.pixKey || "",
 			googlePlaceId: item.googlePlaceId || "",
 			rating: item.rating ?? "",
 			rateTierLimits: normalizeRateTierLimits(item.rateTierLimits),
@@ -198,6 +203,21 @@ function ParkingAdminPage() {
 		});
 	}
 
+	function updatePixKeyType(event) {
+		const type = event.target.value;
+		const form = event.currentTarget.form;
+		const accountKey = type === "cnpj"
+			? form?.elements.namedItem("partnerCnpj")?.value || partnerAccount?.cnpj || ""
+			: type === "email"
+				? form?.elements.namedItem("partnerEmail")?.value || partnerAccount?.email || ""
+				: "";
+		setParking(current => ({
+			...current,
+			pixKeyType: type,
+			pixKey: accountKey || ""
+		}));
+	}
+
 	async function saveParking(event) {
 			event.preventDefault();
 			setError("");
@@ -226,6 +246,11 @@ function ParkingAdminPage() {
 					return;
 				}
 			}
+			const pixKey = normalizePixKey(parking.pixKeyType, parking.pixKey);
+			if (Boolean(parking.pixKeyType) !== Boolean(pixKey) || (pixKey && !isValidPixKey(parking.pixKeyType, pixKey))) {
+				setError("Informe uma chave Pix válida para o tipo selecionado ou deixe os dois campos em branco.");
+				return;
+			}
 			const normalizedSpots = spotRows.map(spot => ({...spot, label: spot.label.trim()}));
 			const labels = normalizedSpots.map(spot => spot.label.toLowerCase());
 			if (normalizedSpots.length === 0) {
@@ -243,6 +268,8 @@ function ParkingAdminPage() {
 				id: parkingId,
 				name: parking.name.trim(),
 				address: parking.address.trim(),
+				pixKeyType: parking.pixKeyType || "",
+				pixKey,
 				googlePlaceId: parking.googlePlaceId.trim() || null,
 				partner: Boolean(parking.partner),
 				rating: Number(parking.rating) || 0,
@@ -361,7 +388,22 @@ function ParkingAdminPage() {
 							<label className="grid gap-1.5 text-sm font-semibold sm:col-span-2" htmlFor="parking-address">Endereço
 								<input id="parking-address" value={parking.address} onChange={event => setParking({...parking, address: event.target.value})} required maxLength={180} className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
 							</label>
-							<label className="grid gap-1.5 text-sm font-semibold sm:col-span-2" htmlFor="google-place-id">ID de lugar do Google Maps <span className="font-normal text-[#758098]">Opcional; vincula com precisão a nota e os dados públicos do estabelecimento</span>
+							<fieldset className="grid gap-3 border-t border-[#edf0f5] pt-4 sm:col-span-2">
+								<legend className="font-display font-semibold">Recebimento por Pix</legend>
+								<p className="text-xs leading-5 text-[#68738a]">Cadastre a chave que receberá os pagamentos. Ao escolher CNPJ ou e-mail, usamos os dados já informados quando disponíveis. Sem chave Pix, essa opção não aparecerá para os motoristas. A chave fica na API local; não há confirmação bancária automática.</p>
+								<div className="grid gap-3 sm:grid-cols-2">
+									<label className="grid gap-1.5 text-sm font-semibold" htmlFor="parking-pix-key-type">Tipo da chave Pix
+										<select id="parking-pix-key-type" value={parking.pixKeyType} onChange={updatePixKeyType} className="min-h-11 rounded-lg border border-[#d9dee8] bg-white px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15">
+											<option value="">Não cadastrar agora</option>
+											{PIX_KEY_TYPES.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
+										</select>
+									</label>
+									<label className="grid gap-1.5 text-sm font-semibold" htmlFor="parking-pix-key">Chave Pix
+										<input id="parking-pix-key" value={parking.pixKey} onChange={event => setParking({...parking, pixKey: event.target.value})} required={Boolean(parking.pixKeyType)} maxLength={120} inputMode={["cpf", "cnpj", "phone"].includes(parking.pixKeyType) ? "numeric" : "text"} autoComplete="off" placeholder={parking.pixKeyType === "cnpj" ? "00.000.000/0000-00" : parking.pixKeyType === "cpf" ? "000.000.000-00" : parking.pixKeyType === "email" ? "pix@exemplo.com" : parking.pixKeyType === "phone" ? "+55 11 99999-9999" : parking.pixKeyType === "random" ? "UUID da chave aleatória" : "Escolha o tipo da chave"} disabled={!parking.pixKeyType} className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15 disabled:bg-[#f8fafc]" />
+									</label>
+								</div>
+							</fieldset>
+							<label className="grid gap-1.5 text-sm font-semibold sm:col-span-2" htmlFor="google-place-id">ID de lugar do Google Maps <span className="font-normal text-[#758098]">Opcional; use para vincular um local do Maps</span>
 								<input id="google-place-id" value={parking.googlePlaceId || ""} onChange={event => setParking({...parking, googlePlaceId: event.target.value})} maxLength={180} placeholder="ChIJ..." className="min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15" />
 							</label>
 							<label className="grid gap-1.5 text-sm font-semibold" htmlFor="parking-rating">Avaliação

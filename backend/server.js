@@ -6,6 +6,7 @@ const {hashPassword, isLegacyPasswordDigest, verifyPassword} = require("./passwo
 require("dotenv").config({path:path.join(__dirname, ".env")});
 const {signToken} = require("./token");
 const {authenticateApi, passport} = require("./passport");
+const {applyPaymentEvent, createCheckoutSession, expirePendingPayments} = require("./paymentLifecycle.cjs");
 
 const app = express();
 const apiRouter = express.Router();
@@ -14,11 +15,18 @@ const databaseFile = process.env.DB_FILE
 	? path.resolve(process.env.DB_FILE)
 	: path.join(__dirname, "db.json");
 const administratorRegistrationCode = process.env.ADMIN_REGISTRATION_CODE || "administrador123";
+const paymentSimulatorEnabled = Boolean(process.env.DB_FILE) &&
+	process.env.NODE_ENV !== "production" &&
+	!process.argv.includes("--static") &&
+	process.env.PAYMENT_SIMULATOR_ENABLED === "true";
 let reservationCompletionTimer;
 
 app.use(express.json());
 apiRouter.use(passport.initialize());
 apiRouter.use(authenticateApi);
+apiRouter.get("/payment-config", (request, response) => {
+	response.json({providerConfigured:false, simulatorEnabled:paymentSimulatorEnabled});
+});
 
 if (process.argv.includes("--static")) {
 	app.use(express.static(path.join(__dirname, "..", "frontend", "dist")));
@@ -42,6 +50,31 @@ function writeDatabase(database) {
 	fs.writeFileSync(databaseFile, `${JSON.stringify(database, null, 2)}\n`, "utf8");
 }
 
+let paymentDatabaseState;
+const paymentDatabase = {
+	getState() {
+		paymentDatabaseState = readDatabase();
+		return paymentDatabaseState;
+	},
+	setState(state) {
+		paymentDatabaseState = state;
+	},
+	write() {
+		if (!paymentDatabaseState) throw new Error("O estado do banco demonstrativo não foi carregado.");
+		writeDatabase(paymentDatabaseState);
+	}
+};
+
+apiRouter.use((request, response, next) => {
+	try {
+		expirePendingPayments(paymentDatabase);
+		next();
+	} catch (error) {
+		console.error("Não foi possível expirar cobranças pendentes.", error);
+		response.status(500).json({error:"Não foi possível atualizar o estado das cobranças pendentes."});
+	}
+});
+
 function generateId(collection) {
 	return `${collection}-${crypto.randomUUID()}`;
 }
@@ -51,12 +84,16 @@ function publicRecord(item) {
 	return publicItem;
 }
 
-function belongsToUser(collection, item, user) {
+function belongsToUser(collection, item, user, database) {
 	if (user.role === "admin") return true;
 	if (user.role === "driver") {
 		if (collection === "users") return item.id === user.id;
 		if (collection === "reservations" || collection === "reports") return [user.id,user.accountId].includes(item.driverId);
 		if (collection === "paymentMethods") return [user.id,user.accountId].includes(item.userId);
+		if (collection === "payments") {
+			const reservation = (database.reservations || []).find(entry => entry.id === item.reservationId);
+			return Boolean(reservation && [user.id,user.accountId].includes(reservation.driverId));
+		}
 		return true;
 	}
 	if (collection === "parkingAccounts") return [user.id,user.accountId].includes(item.id);
@@ -118,6 +155,87 @@ apiRouter.post("/auth/login", async (request, response) => {
 	return response.json({account:publicRecord(account),token:signToken(account,roleForCollection(collection))});
 });
 
+apiRouter.post("/checkout-sessions", (request, response) => {
+	if (!paymentSimulatorEnabled) {
+		return response.status(503).json({error:"A integração de pagamentos ainda não está configurada."});
+	}
+	if (request.user?.role !== "driver") {
+		return response.status(403).json({error:"Somente motoristas podem iniciar um pagamento."});
+	}
+	const input = request.body || {};
+	const reservationDetails = input.reservation || {};
+	if (input.paymentMethodId) {
+		const paymentMethod = (readDatabase().paymentMethods || []).find(method =>
+			method.id === input.paymentMethodId && [request.user.id,request.user.accountId].includes(method.userId)
+		);
+		if (!paymentMethod) return response.status(404).json({error:"Método de pagamento não encontrado."});
+	}
+	try {
+		const checkout = createCheckoutSession(paymentDatabase, {
+			...input,
+			reservation:{...reservationDetails, driverId:request.user.id}
+		});
+		if (![request.user.id,request.user.accountId].includes(checkout.reservation.driverId)) {
+			return response.status(409).json({error:"A chave de idempotência já foi utilizada."});
+		}
+		return response.status(201).json(checkout);
+	} catch (error) {
+		return response.status(error.statusCode || 400).json({error:error.message || "Não foi possível iniciar o pagamento."});
+	}
+});
+
+apiRouter.post("/payments", (request, response) => {
+	response.status(405).json({error:"Pagamentos devem ser criados pelo endpoint de checkout."});
+});
+
+apiRouter.post("/payments/:id/simulate", (request, response) => {
+	if (!paymentSimulatorEnabled) {
+		return response.status(404).json({error:"A simulação de pagamentos está desativada."});
+	}
+	const status = request.body?.status || "paid";
+	if (!["paid","failed","expired"].includes(status)) {
+		return response.status(400).json({error:"Estado de pagamento não suportado."});
+	}
+	try {
+		const database = readDatabase();
+		const existingPayment = (database.payments || []).find(item => item.id === request.params.id);
+		if (!existingPayment || !belongsToUser("payments", existingPayment, request.user, database)) {
+			return response.status(404).json({error:"Pagamento não encontrado."});
+		}
+		const payment = applyPaymentEvent(paymentDatabase, {
+			paymentId:request.params.id,
+			eventId:`sim-${request.params.id}-${status}`,
+			status,
+			source:"simulator"
+		});
+		return response.json(payment);
+	} catch (error) {
+		return response.status(error.statusCode || 400).json({error:error.message || "Não foi possível simular o pagamento."});
+	}
+});
+
+apiRouter.post("/payments/:id/cancel", (request, response) => {
+	if (!paymentSimulatorEnabled) {
+		return response.status(404).json({error:"O cancelamento demonstrativo está desativado."});
+	}
+	try {
+		const database = readDatabase();
+		const existingPayment = (database.payments || []).find(item => item.id === request.params.id);
+		if (!existingPayment || !belongsToUser("payments", existingPayment, request.user, database)) {
+			return response.status(404).json({error:"Pagamento não encontrado."});
+		}
+		const payment = applyPaymentEvent(paymentDatabase, {
+			paymentId:request.params.id,
+			eventId:`cancel-${request.params.id}`,
+			status:"cancelled",
+			source:"simulator"
+		});
+		return response.json(payment);
+	} catch (error) {
+		return response.status(error.statusCode || 400).json({error:error.message || "Não foi possível cancelar o pagamento."});
+	}
+});
+
 function roleForCollection(collection) {
 	return collection === "users" ? "driver" : collection === "administrators" ? "admin" : "parking";
 }
@@ -134,6 +252,8 @@ apiRouter.get("/:collection", (request, response) => {
 			if (request.params.collection === "parkings" && !ownedIds.includes(item.id)) return false;
 			if (request.params.collection === "spots" && !ownedIds.includes(item.parkingId)) return false;
 		}
+		if (request.user?.role === "driver" && request.params.collection === "payments" &&
+			!belongsToUser("payments", item, request.user, database)) return false;
 		return matchesFilter(item, request.query);
 	});
 	if (typeof request.query.q === "string") {
@@ -164,13 +284,19 @@ apiRouter.get("/:collection/:id", (request, response) => {
 	if (!Array.isArray(items)) return response.status(404).json({error: "Coleção não encontrada."});
 	const item = items.find(entry => String(entry.id) === request.params.id);
 	if (!item) return response.status(404).json({error: "Registro não encontrado."});
-	if (!belongsToUser(request.params.collection,item,request.user)) return response.status(404).json({error:"Registro não encontrado."});
+	if (!belongsToUser(request.params.collection,item,request.user,database)) return response.status(404).json({error:"Registro não encontrado."});
 	response.json(publicRecord(item));
 });
 
 apiRouter.post("/:collection", async (request, response) => {
 	const database = readDatabase();
 	const collection = request.params.collection;
+	if (collection === "payments") {
+		return response.status(405).json({error:"Pagamentos devem ser criados pelo endpoint de checkout."});
+	}
+	if (collection === "reservations" && request.user?.role === "driver") {
+		return response.status(405).json({error:"Reservas com pagamento devem ser criadas pelo endpoint de checkout."});
+	}
 	if (!Array.isArray(database[collection])) database[collection] = [];
 	const item = {...request.body, id: request.body.id || generateId(collection)};
 	if (collection === "users" && (database.users || []).some(account => account.email?.toLowerCase() === String(item.email || "").toLowerCase())) {
@@ -203,11 +329,14 @@ apiRouter.post("/:collection", async (request, response) => {
 
 apiRouter.put("/:collection/:id", (request, response) => {
 	const database = readDatabase();
+	if (request.params.collection === "payments") {
+		return response.status(405).json({error:"O estado de um pagamento só pode mudar por um evento validado."});
+	}
 	const items = database[request.params.collection];
 	if (!Array.isArray(items)) return response.status(404).json({error: "Coleção não encontrada."});
 	const index = items.findIndex(entry => String(entry.id) === request.params.id);
 	if (index === -1) return response.status(404).json({error: "Registro não encontrado."});
-	if (!belongsToUser(request.params.collection,items[index],request.user)) return response.status(404).json({error:"Registro não encontrado."});
+	if (!belongsToUser(request.params.collection,items[index],request.user,database)) return response.status(404).json({error:"Registro não encontrado."});
 	const item = {...request.body, id: request.params.id};
 	items[index] = item;
 	writeDatabase(database);
@@ -216,11 +345,14 @@ apiRouter.put("/:collection/:id", (request, response) => {
 
 apiRouter.patch("/:collection/:id", (request, response) => {
 	const database = readDatabase();
+	if (request.params.collection === "payments") {
+		return response.status(405).json({error:"O estado de um pagamento só pode mudar por um evento validado."});
+	}
 	const items = database[request.params.collection];
 	if (!Array.isArray(items)) return response.status(404).json({error: "Coleção não encontrada."});
 	const index = items.findIndex(entry => String(entry.id) === request.params.id);
 	if (index === -1) return response.status(404).json({error: "Registro não encontrado."});
-	if (!belongsToUser(request.params.collection,items[index],request.user)) return response.status(404).json({error:"Registro não encontrado."});
+	if (!belongsToUser(request.params.collection,items[index],request.user,database)) return response.status(404).json({error:"Registro não encontrado."});
 	const item = {...items[index], ...request.body, id: request.params.id};
 	items[index] = item;
 	writeDatabase(database);
@@ -229,11 +361,14 @@ apiRouter.patch("/:collection/:id", (request, response) => {
 
 apiRouter.delete("/:collection/:id", (request, response) => {
 	const database = readDatabase();
+	if (request.params.collection === "payments") {
+		return response.status(405).json({error:"Pagamentos não podem ser removidos diretamente."});
+	}
 	const items = database[request.params.collection];
 	if (!Array.isArray(items)) return response.status(404).json({error: "Coleção não encontrada."});
 	const index = items.findIndex(entry => String(entry.id) === request.params.id);
 	if (index === -1) return response.status(404).json({error: "Registro não encontrado."});
-	if (!belongsToUser(request.params.collection,items[index],request.user)) return response.status(404).json({error:"Registro não encontrado."});
+	if (!belongsToUser(request.params.collection,items[index],request.user,database)) return response.status(404).json({error:"Registro não encontrado."});
 	const [removed] = items.splice(index, 1);
 	writeDatabase(database);
 	response.json(publicRecord(removed));
