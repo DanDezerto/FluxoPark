@@ -17,12 +17,14 @@ passport.use(new JwtStrategy({
 }));
 
 function isPublicRegistration(method, path) {
-	return method === "POST" && (
-		path === "/auth/login" ||
-		path === "/users" ||
-		path === "/admin/register" ||
-		path === "/partnerRequests"
-	);
+	return (
+		method === "POST" && (
+			path === "/auth/login" ||
+			path === "/users" ||
+			path === "/admin/register" ||
+			path === "/partnerRequests"
+		)
+	) || (method === "GET" && path === "/payment-config");
 }
 
 const permissions = {
@@ -32,6 +34,8 @@ const permissions = {
 		reviews:["GET"],
 		reservations:["GET","POST","PATCH"],
 		paymentMethods:["GET","POST","PATCH","DELETE"],
+		"checkout-sessions":["POST"],
+		payments:["GET","POST"],
 		reports:["GET","POST"],
 		users:["GET","PATCH"]
 	},

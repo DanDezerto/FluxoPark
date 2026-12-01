@@ -1,13 +1,14 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { BookingApiStatus, DriverDetailsFields, ParkingIdentity, PaymentMethodPicker, PaymentStep, ReservationConfirmation, ReservationDatePicker, ReservationHeader, ReservationReview, ReservationSummary, SpotPicker, Time24Input } from "../components/reservation/ReservationComponents.jsx";
 import { AppProviders } from "../providers/AppProviders.jsx";
-import { createReservation, readCollection } from "../lib/api.js";
+import {cancelPayment, createCheckoutSession, readCollection, simulatePayment} from "../lib/api.js";
 import {createDemoId, demoRequest, readDemoSession} from "../lib/demoAccounts.js";
 import {calculateReservationPrice, getRateTierLabel} from "../lib/parkingPricing.js";
+import {isValidPixKey} from "../lib/pix.js";
 import {createReservationInterval, isWithinParkingHours} from "../lib/reservationRules.js";
 import {getSpotFeatures, SPOT_FEATURES, toggleSpotFeature} from "../lib/spotFeatures.js";
 import { reservationSchema } from "../lib/reservationSchema.js";
@@ -58,18 +59,12 @@ import "../../paginaReserva.css";
 			const [isReviewing, setIsReviewing] = React.useState(false);
 			const [isPaying, setIsPaying] = React.useState(false);
 			const [paymentCode, setPaymentCode] = React.useState("");
+			const [paymentDraftKey, setPaymentDraftKey] = React.useState("");
+			const [paymentSession, setPaymentSession] = React.useState(null);
 			const [isCompletingPayment, setIsCompletingPayment] = React.useState(false);
 			const [showLeaveConfirmation, setShowLeaveConfirmation] = React.useState(false);
 			const [formError, setFormError] = React.useState("");
 			const [selectedSpotId, setSelectedSpotId] = React.useState("");
-			const hasUnsavedChanges =
-				reservationDate !== initialReservationDate ||
-				Boolean(formValues.driverName?.trim() || formValues.driverEmail?.trim() || formValues.driverPhone?.trim()) ||
-				Boolean(reservationTime || selectedSpotId) ||
-				Boolean(endTime) ||
-				differentExitDate ||
-				selectedFeatures.length > 0 ||
-				paymentMethod !== "Pix";
 			const parkingQuery = useQuery({queryKey:["parkings"], queryFn:() => readCollection("parkings")});
 			const spotsQuery = useQuery({queryKey:["spots"], queryFn:() => readCollection("spots")});
 			const reservationsQuery = useQuery({queryKey:["reservations"], queryFn:() => readCollection("reservations")});
@@ -78,25 +73,29 @@ import "../../paginaReserva.css";
 				queryFn:() => readCollection("paymentMethods"),
 				enabled:Boolean(driverSession)
 			});
-			const reservationMutation = useMutation({
-				mutationFn:createReservation,
-				onSuccess:savedReservation => {
-					setSubmittedReservation(savedReservation);
-					setConfirmation(savedReservation.code);
-					setIsPaying(false);
-					queryClient.invalidateQueries({queryKey:["reservations"]});
-				}
-			});
+			const paymentConfigQuery = useQuery({queryKey:["paymentConfig"], queryFn:() => readCollection("payment-config")});
 			const parkings = parkingQuery.data || [];
 			const allSpots = spotsQuery.data || [];
 			const reservations = reservationsQuery.data || [];
 			const paymentMethods = (paymentMethodsQuery.data || []).filter(method => method.userId === driverSession?.id);
 			const savedCard = paymentMethod === "Card" ? paymentMethods.find(method => method.id === selectedCardId) : null;
-			const isLoading = parkingQuery.isLoading || spotsQuery.isLoading || reservationsQuery.isLoading || (Boolean(driverSession) && paymentMethodsQuery.isLoading);
-			const apiError = parkingQuery.error?.message || spotsQuery.error?.message || reservationsQuery.error?.message || paymentMethodsQuery.error?.message || "";
+			const isLoading = parkingQuery.isLoading || spotsQuery.isLoading || reservationsQuery.isLoading || paymentConfigQuery.isLoading || (Boolean(driverSession) && paymentMethodsQuery.isLoading);
+			const apiError = parkingQuery.error?.message || spotsQuery.error?.message || reservationsQuery.error?.message || paymentMethodsQuery.error?.message || paymentConfigQuery.error?.message || "";
+			const paymentConfig = paymentConfigQuery.data || {providerConfigured:false, simulatorEnabled:false};
+			const canStartPayment = paymentConfig.providerConfigured || paymentConfig.simulatorEnabled;
 			const parking = placeId
 				? parkings.find(item => item.googlePlaceId === placeId)
 				: parkings.find(item => item.id === params.get("parkingId")) || parkings[0];
+			const pixAvailable = Boolean(parking?.pixKeyType && isValidPixKey(parking.pixKeyType, parking.pixKey));
+			const paymentMethodBaseline = isLoading || pixAvailable ? "Pix" : "NewCard";
+			const hasUnsavedChanges =
+				reservationDate !== initialReservationDate ||
+				Boolean(formValues.driverName?.trim() || formValues.driverEmail?.trim() || formValues.driverPhone?.trim()) ||
+				Boolean(reservationTime || selectedSpotId) ||
+				Boolean(endTime) ||
+				differentExitDate ||
+				selectedFeatures.length > 0 ||
+				paymentMethod !== paymentMethodBaseline;
 			const spots = allSpots.filter(spot => spot.parkingId === parking?.id);
 			const activeBan = parking?.banned && (!parking.banUntil || new Date(parking.banUntil) > new Date());
 			const parkingError = activeBan
@@ -145,6 +144,51 @@ import "../../paginaReserva.css";
 			}, [driverSession, setValue]);
 
 			React.useEffect(() => {
+				if (!isLoading && !pixAvailable && paymentMethod === "Pix") {
+					setPaymentMethod("NewCard");
+				}
+			}, [isLoading, pixAvailable, paymentMethod]);
+
+			React.useEffect(() => {
+				const paymentId = paymentSession?.payment?.id;
+				if (!isPaying || !paymentId || paymentSession.payment.status !== "pending") return undefined;
+				let active = true;
+				let timer;
+				async function refreshPaymentStatus() {
+					try {
+						const payment = await readCollection(`payments/${encodeURIComponent(paymentId)}`);
+						if (!active) return;
+						setPaymentSession(current => current ? {...current, payment} : current);
+						if (payment.status === "paid") {
+							const reservation = await readCollection(`reservations/${encodeURIComponent(payment.reservationId)}`);
+							if (!active) return;
+							setSubmittedReservation(reservation);
+							setConfirmation(reservation.code);
+							setIsPaying(false);
+							await queryClient.invalidateQueries({queryKey:["reservations"]});
+						} else if (payment.status === "expired" || payment.status === "failed" || payment.status === "cancelled") {
+							setFormError(payment.status === "expired"
+								? "O prazo do pagamento expirou. Volte à reserva para tentar novamente."
+								: "O pagamento não foi concluído. Volte à reserva para tentar novamente.");
+							await queryClient.invalidateQueries({queryKey:["reservations"]});
+						} else {
+							timer = window.setTimeout(refreshPaymentStatus, 3000);
+						}
+					} catch (error) {
+						if (!active) return;
+						console.error("Não foi possível consultar o estado do pagamento.", error);
+						setFormError(`${error.message} Tentaremos consultar novamente.`);
+						timer = window.setTimeout(refreshPaymentStatus, 5000);
+					}
+				}
+				timer = window.setTimeout(refreshPaymentStatus, 2000);
+				return () => {
+					active = false;
+					window.clearTimeout(timer);
+				};
+			}, [isPaying, paymentSession?.payment?.id, paymentSession?.payment?.status, queryClient]);
+
+			React.useEffect(() => {
 				if (!hasUnsavedChanges || confirmation) return undefined;
 				const warnBeforeLeaving = event => {
 					event.preventDefault();
@@ -160,7 +204,8 @@ import "../../paginaReserva.css";
 				const end = new Date(requestedInterval.endAt).getTime();
 				return !reservationList.some(reservation =>
 					reservation.spotId === spot.id &&
-					["confirmed", "active"].includes(reservation.status) &&
+					(["confirmed", "active"].includes(reservation.status) ||
+						(reservation.status === "awaiting_payment" && reservation.paymentStatus === "pending" && new Date(reservation.paymentExpiresAt) > new Date())) &&
 					new Date(reservation.startAt).getTime() < end &&
 					new Date(reservation.endAt).getTime() > start
 				);
@@ -220,6 +265,10 @@ import "../../paginaReserva.css";
 			}
 
 			async function submitReservation() {
+				if (paymentMethod === "Pix" && !pixAvailable) {
+					setFormError("Este estacionamento ainda não cadastrou uma chave Pix válida. Escolha um cartão para continuar.");
+					return;
+				}
 				if (!driverSession || !driverAccount || !selectedVehicle) {
 					setFormError("Entre como motorista e selecione um veículo cadastrado para continuar.");
 					setIsReviewing(false);
@@ -253,6 +302,10 @@ import "../../paginaReserva.css";
 					return;
 				}
 				try {
+					if (!canStartPayment) {
+						setFormError("O pagamento ainda não está configurado. No ambiente local, habilite o simulador para testar esse fluxo.");
+						return;
+					}
 					const latestReservations = await queryClient.fetchQuery({
 						queryKey:["reservations"],
 						queryFn:() => readCollection("reservations"),
@@ -263,66 +316,9 @@ import "../../paginaReserva.css";
 						setIsReviewing(false);
 						return;
 					}
-					const code = `FP-${window.crypto?.randomUUID?.().slice(0, 8).toUpperCase() || Math.random().toString(36).slice(2, 10).toUpperCase()}`;
-					setPaymentCode(code);
-					setFormError("");
-					setIsPaying(true);
-				} catch (error) {
-					console.error("Não foi possível confirmar a disponibilidade antes do pagamento.", error);
-					setFormError(error.message || "Não foi possível verificar a disponibilidade. Confira se a API local está em execução.");
-					setIsReviewing(false);
-				}
-			}
-
-			async function completePayment(cardMetadata = null) {
-				if (!parking || !interval || !selectedSpotId || !paymentCode || !selectedVehicle) {
-					setFormError("Não foi possível recuperar os dados da reserva. Volte e revise a solicitação.");
-					return;
-				}
-				const selectedSpot = spots.find(spot => spot.id === selectedSpotId);
-				if (!selectedSpot) {
-					setFormError("A vaga selecionada não está mais disponível. Volte e escolha outra.");
-					setIsPaying(false);
-					return;
-				}
-				setFormError("");
-				setIsCompletingPayment(true);
-				try {
-					const latestReservations = await queryClient.fetchQuery({
-						queryKey:["reservations"],
-						queryFn:() => readCollection("reservations"),
-						staleTime:0
-					});
-					if (!isSpotAvailable(selectedSpot, interval, latestReservations)) {
-						setFormError("A vaga acabou de ser ocupada durante o pagamento. Escolha outro horário ou vaga.");
-						setIsPaying(false);
-						setIsReviewing(false);
-						return;
-					}
-					let savedDuringPayment = null;
-					if (cardMetadata) {
-						savedDuringPayment = {
-							id:createDemoId("card"), userId:driverSession.id, ...cardMetadata,
-							isDefault:paymentMethods.length === 0, createdAt:new Date().toISOString()
-						};
-						await demoRequest("paymentMethods", {
-							method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(savedDuringPayment)
-						});
-						await queryClient.invalidateQueries({queryKey:["paymentMethods", driverSession.id]});
-					}
-					const chargedMethod = paymentMethod === "Pix"
-						? "Pix"
-						: savedDuringPayment
-							? `${savedDuringPayment.brand} •••• ${savedDuringPayment.last4} (${savedDuringPayment.type === "credit" ? "crédito" : "débito"})`
-							: savedCard
-								? `${savedCard.brand} •••• ${savedCard.last4} (${savedCard.type === "credit" ? "crédito" : "débito"})`
-								: "Cartão";
-					const reservation = {
-						code:paymentCode,
-						parkingId: parking.id,
-						parkingName: parking.name,
-						spotId: selectedSpot.id,
-						spotLabel: selectedSpot.label,
+					const reservationDraft = {
+						parkingId:parking.id,
+						spotId:selectedSpot.id,
 						driverName:formValues.driverName,
 						driverEmail:formValues.driverEmail,
 						driverPhone:formValues.driverPhone,
@@ -330,33 +326,92 @@ import "../../paginaReserva.css";
 						vehicleId:selectedVehicle.id,
 						vehiclePlate:selectedVehicle.plate,
 						vehicleModel:selectedVehicle.model,
-						startAt: interval.startAt,
-						endAt: interval.endAt,
-						durationHours: duration,
-						spotType:reservationSpotType,
-						spotFeatures:selectedSpotFeatures,
-						paymentMethod:chargedMethod,
-						paymentMethodId:(savedDuringPayment || savedCard)?.id || null,
-						hourlyRate,
-						totalAmount: price,
-						paymentStatus: "simulated_approved",
-						status: "confirmed",
-						createdAt: new Date().toISOString()
+						startAt:interval.startAt,
+						endAt:interval.endAt
 					};
-					await reservationMutation.mutateAsync(reservation);
+					const requestFingerprint = JSON.stringify({
+						reservation:reservationDraft,
+						paymentMethod:paymentMethod === "Pix" ? "pix" : "card",
+						paymentMethodId:savedCard?.id || null
+					});
+					const code = paymentCode && paymentDraftKey === requestFingerprint
+						? paymentCode
+						: `FP-${window.crypto?.randomUUID?.().slice(0, 8).toUpperCase() || Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+					setPaymentCode(code);
+					setPaymentDraftKey(requestFingerprint);
+					const checkout = await createCheckoutSession({
+						idempotencyKey:code,
+						paymentMethod:paymentMethod === "Pix" ? "pix" : "card",
+						paymentMethodId:savedCard?.id || null,
+						reservation:{...reservationDraft, code}
+					});
+					setPaymentSession(checkout);
+					setSubmittedReservation(checkout.reservation);
+					setPaymentCode(checkout.reservation.code);
+					setFormError("");
+					setIsPaying(true);
+					await queryClient.invalidateQueries({queryKey:["reservations"]});
 				} catch (error) {
-					console.error("Não foi possível registrar a reserva simulada na API local.", error);
-					setFormError(error.message || "Não foi possível salvar a reserva. Confira se a API local está em execução.");
+					console.error("Não foi possível confirmar a disponibilidade antes do pagamento.", error);
+					setFormError(error.message || "Não foi possível verificar a disponibilidade. Confira se a API local está em execução.");
+					setIsReviewing(false);
+				}
+			}
+
+			async function simulatePaymentCompletion(status = "paid") {
+				const paymentId = paymentSession?.payment?.id;
+				if (!paymentId || !paymentConfig.simulatorEnabled) {
+					setFormError("O simulador de pagamento não está habilitado neste ambiente.");
+					return;
+				}
+				setFormError("");
+				setIsCompletingPayment(true);
+				try {
+					const payment = await simulatePayment(paymentId, status);
+					setPaymentSession(current => current ? {...current, payment} : current);
+					if (payment.status === "paid") {
+						const reservation = await readCollection(`reservations/${encodeURIComponent(payment.reservationId)}`);
+						setSubmittedReservation(reservation);
+						setConfirmation(reservation.code);
+						setIsPaying(false);
+						await queryClient.invalidateQueries({queryKey:["reservations"]});
+					} else {
+						setFormError(status === "expired" ? "Cobrança expirada. Volte à reserva para tentar novamente." : "Pagamento não concluído. Volte à reserva para tentar novamente.");
+						await queryClient.invalidateQueries({queryKey:["reservations"]});
+					}
+				} catch (error) {
+					console.error("Não foi possível concluir a simulação de pagamento.", error);
+					setFormError(error.message || "A simulação não foi concluída.");
 				} finally {
 					setIsCompletingPayment(false);
 				}
 			}
 
+			async function leavePaymentStep() {
+				const paymentId = paymentSession?.payment?.id;
+				if (paymentId && paymentSession.payment.status === "pending") {
+					try {
+						await cancelPayment(paymentId);
+						await queryClient.invalidateQueries({queryKey:["reservations"]});
+					} catch (error) {
+						console.error("Não foi possível cancelar a tentativa de pagamento.", error);
+						setFormError(`${error.message} A tentativa permanecerá pendente até expirar.`);
+						return;
+					}
+				}
+				setIsPaying(false);
+				setPaymentSession(null);
+				setPaymentCode("");
+				setPaymentDraftKey("");
+				setFormError("");
+			}
+
 			if (isPaying) {
 				return <PaymentStep
 					paymentMethod={savedCard ? `${savedCard.brand} •••• ${savedCard.last4}` : paymentMethod === "NewCard" ? "Novo cartão" : paymentMethod}
-					price={price}
-					hourlyRate={hourlyRate}
+					payment={paymentSession.payment}
+					amount={paymentSession.payment.amount}
+					hourlyRate={paymentSession.reservation.hourlyRate}
 					rateTierLabel={rateTierLabel}
 					parkingName={parkingName}
 					reservationDate={reservationDate}
@@ -365,11 +420,10 @@ import "../../paginaReserva.css";
 					endDate={endDate}
 					spotType={reservationSpotType}
 					spotLabel={spots.find(spot => spot.id === selectedSpotId)?.label}
-					savedCard={savedCard}
-					paymentCode={paymentCode}
-					onBack={() => { setIsPaying(false); setFormError(""); }}
-					onComplete={completePayment}
-					isSubmitting={isCompletingPayment || reservationMutation.isPending}
+					simulatorEnabled={paymentConfig.simulatorEnabled}
+					onBack={leavePaymentStep}
+					onSimulate={simulatePaymentCompletion}
+					isSubmitting={isCompletingPayment}
 					error={formError}
 				/>;
 			}
@@ -484,6 +538,8 @@ import "../../paginaReserva.css";
 									onChange={method => {setPaymentMethod(method); setSelectedCardId("");}}
 									methods={paymentMethods}
 									selectedCardId={selectedCardId}
+									pixAvailable={pixAvailable}
+									canStartPayment={canStartPayment}
 									onSelectCard={id => {setPaymentMethod("Card"); setSelectedCardId(id);}}
 								/>
 
@@ -502,8 +558,8 @@ import "../../paginaReserva.css";
 									vehicle={selectedVehicle}
 									onEdit={() => setIsReviewing(false)}
 								/>}
-								<button type="submit" disabled={isLoading || Boolean(parkingError) || isSubmitting} className="mt-1 min-h-12 rounded-lg bg-[#7c3aed] px-5 py-3 font-semibold text-white transition hover:bg-[#6d28d9] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[#7c3aed] focus:ring-offset-2">{isSubmitting ? "Verificando disponibilidade..." : isReviewing ? "Ir para pagamento" : "Revisar solicitação"}</button>
-								<p className="text-center text-xs leading-5 text-[#758098]">A reserva só será registrada após a etapa demonstrativa de pagamento. Nenhuma cobrança real será feita.</p>
+								<button type="submit" disabled={isLoading || Boolean(parkingError) || isSubmitting || (isReviewing && !canStartPayment)} className="mt-1 min-h-12 rounded-lg bg-[#7c3aed] px-5 py-3 font-semibold text-white transition hover:bg-[#6d28d9] disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[#7c3aed] focus:ring-offset-2">{isSubmitting ? "Verificando disponibilidade..." : isReviewing ? canStartPayment ? "Ir para pagamento" : "Pagamento indisponível" : "Revisar solicitação"}</button>
+								<p className="text-center text-xs leading-5 text-[#758098]">Nenhuma cobrança real é iniciada neste protótipo. O QR Pix e o checkout de cartões só serão disponibilizados após integrar e validar um provedor.</p>
 							</form>
 						</section>
 

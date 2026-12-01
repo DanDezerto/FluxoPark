@@ -86,6 +86,17 @@ npm run dev
 > próximos ao destino. A chave do Google Maps precisa estar configurada para
 > sugestões, busca de locais e cálculo de rotas.
 
+### Testar o ciclo de pagamento local
+
+O fluxo de pagamento permanece bloqueado por padrão até que um provedor seja integrado. Para testar estados pendentes, aprovação, falha e expiração sem movimentar dinheiro, inicie a API com o simulador explicitamente habilitado:
+
+```bash
+cp backend/db.json /tmp/fluxopark-demo-db.json
+DB_FILE=/tmp/fluxopark-demo-db.json PAYMENT_SIMULATOR_ENABLED=true npm run api
+```
+
+Esse modo usa uma cópia local de `backend/db.json`, em vez do PostgreSQL. O simulador é desativado automaticamente em produção ou quando o servidor é iniciado com `--static`. Cobranças de teste expiram em 15 minutos e mantêm a vaga reservada até a conclusão, cancelamento ou expiração. Nenhum QR Pix pagável é gerado e não são solicitados número ou CVV de cartão.
+
 ### Ambiente de produção local
 
 ```bash
