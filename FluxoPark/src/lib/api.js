@@ -8,12 +8,25 @@ export async function readCollection(path) {
 	return response.json();
 }
 
-export async function createReservation(reservation) {
-	const response = await fetch(`${apiBaseUrl}/reservations`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify(reservation)
+async function postJson(path, body) {
+	const response = await fetch(`${apiBaseUrl}/${path}`, {
+		method:"POST",
+		headers:{"Content-Type":"application/json"},
+		body:JSON.stringify(body)
 	});
-	if (!response.ok) throw new Error(`A API recusou o registro da reserva (${response.status}).`);
-	return response.json();
+	const result = await response.json().catch(() => ({}));
+	if (!response.ok) throw new Error(result.error || `A API recusou a solicitação (${response.status}).`);
+	return result;
+}
+
+export async function createCheckoutSession(checkout) {
+	return postJson("checkout-sessions", checkout);
+}
+
+export async function simulatePayment(paymentId, status = "paid") {
+	return postJson(`payments/${encodeURIComponent(paymentId)}/simulate`, {status});
+}
+
+export async function cancelPayment(paymentId) {
+	return postJson(`payments/${encodeURIComponent(paymentId)}/cancel`, {});
 }

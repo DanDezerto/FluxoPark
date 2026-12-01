@@ -69,6 +69,16 @@ npm run dev
 
 4. Acesse o sistema pelo endereço informado pelo Vite.
 
+### Testar o ciclo de pagamento local
+
+O fluxo de pagamento permanece bloqueado por padrão até que um provedor seja integrado. Para testar estados pendentes, aprovação, falha e expiração sem movimentar dinheiro, inicie a API com o simulador explicitamente habilitado:
+
+```bash
+PAYMENT_SIMULATOR_ENABLED=true npm run api
+```
+
+O simulador é desativado automaticamente quando `NODE_ENV=production` ou quando o servidor é iniciado com `--static`. Cobranças de teste expiram em 15 minutos e mantêm a vaga reservada até a conclusão, cancelamento ou expiração. Nesse modo não é gerado QR Pix pagável nem é solicitado número/CVV de cartão.
+
 ### Ambiente de produção local
 
 ```bash

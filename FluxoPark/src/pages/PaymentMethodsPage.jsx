@@ -1,11 +1,11 @@
 import React from "react";
 import {createRoot} from "react-dom/client";
-import {createDemoId, demoRequest, endDemoSession, readDemoSession} from "../lib/demoAccounts.js";
-import {cardExpiryIsValid, digitsOnly, formatCardExpiry, formatCardNumber, identifyCardBrand} from "../lib/paymentMethods.js";
+import {demoRequest, endDemoSession, readDemoSession} from "../lib/demoAccounts.js";
+import {cardExpiryIsValid, formatCardExpiry} from "../lib/paymentMethods.js";
 import "../../paginaReserva.css";
 
 const inputClass = "min-h-11 rounded-lg border border-[#d9dee8] px-3 text-sm font-normal outline-none focus:border-[#6250b5] focus:ring-2 focus:ring-[#6250b5]/15";
-const blankCard = {holder:"", number:"", expiry:"", type:"credit"};
+const blankCard = {holder:"", expiry:"", type:"credit"};
 
 function PaymentMethodsPage() {
 	const session = readDemoSession("driver");
@@ -34,9 +34,8 @@ function PaymentMethodsPage() {
 		event.preventDefault();
 		setError("");
 		setNotice("");
-		const number = digitsOnly(card.number);
-		if (!editingId && (number.length < 13 || number.length > 19)) {
-			setError("Informe um número de cartão válido, com 13 a 19 dígitos.");
+		if (!editingId) {
+			setError("O cadastro de cartões será habilitado após a integração com o provedor.");
 			return;
 		}
 		if (!cardExpiryIsValid(card.expiry)) {
@@ -50,22 +49,10 @@ function PaymentMethodsPage() {
 				expiry: card.expiry,
 				type: card.type
 			};
-			if (editingId) {
-				await demoRequest(`paymentMethods/${encodeURIComponent(editingId)}`, {
-					method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(metadata)
-				});
-				setNotice("Método de pagamento atualizado.");
-			} else {
-				const newMethod = {
-					id:createDemoId("card"), userId:session.id, ...metadata,
-					brand:identifyCardBrand(number), last4:number.slice(-4), isDefault:methods.length === 0,
-					createdAt:new Date().toISOString()
-				};
-				await demoRequest("paymentMethods", {
-					method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(newMethod)
-				});
-				setNotice("Cartão cadastrado. Os dados completos e o código de segurança não são armazenados.");
-			}
+			await demoRequest(`paymentMethods/${encodeURIComponent(editingId)}`, {
+				method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(metadata)
+			});
+			setNotice("Metadados demonstrativos do cartão atualizados.");
 			setCard(blankCard);
 			setEditingId("");
 			await loadMethods();
@@ -117,7 +104,7 @@ function PaymentMethodsPage() {
 		<main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
 			<p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6250b5]">Área do motorista</p>
 			<h1 className="mt-1 font-display text-3xl font-semibold">Meus métodos de pagamento</h1>
-			<p className="mt-2 text-sm text-[#68738a]">Cadastre, edite ou remova cartões para selecionar ao reservar.</p>
+			<p className="mt-2 text-sm text-[#68738a]">Gerencie cartões demonstrativos. O cadastro de cartões reais depende do checkout seguro de um provedor.</p>
 			{error && <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
 			{notice && <p role="status" className="mt-5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{notice}</p>}
 			<div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_1fr]">
@@ -130,7 +117,7 @@ function PaymentMethodsPage() {
 								{method.isDefault && <span className="rounded-full bg-[#eee8ff] px-2.5 py-1 text-xs font-semibold text-[#6236bc]">Preferencial</span>}
 							</div>
 							<div className="mt-3 flex flex-wrap gap-3 text-sm">
-								<button type="button" onClick={() => {setCard({holder:method.holder, number:"", expiry:method.expiry, type:method.type}); setEditingId(method.id);}} className="font-semibold text-[#51419c] underline">Editar</button>
+								<button type="button" onClick={() => {setCard({holder:method.holder, expiry:method.expiry, type:method.type}); setEditingId(method.id);}} className="font-semibold text-[#51419c] underline">Editar metadados</button>
 								<button type="button" onClick={() => removeCard(method.id)} className="font-semibold text-red-700 underline">Remover</button>
 								{!method.isDefault && <button type="button" onClick={() => setDefault(method.id)} className="font-semibold text-[#51419c] underline">Definir preferencial</button>}
 							</div>
@@ -139,15 +126,11 @@ function PaymentMethodsPage() {
 					</div>
 				</section>
 				<section className="rounded-xl border border-[#e1e5ed] bg-white p-5 shadow-sm sm:p-7" aria-labelledby="card-form-title">
-					<h2 id="card-form-title" className="font-display text-xl font-semibold">{editingId ? "Editar cartão" : "Adicionar cartão"}</h2>
-					<form className="mt-4 grid gap-4" onSubmit={saveCard}>
+					<h2 id="card-form-title" className="font-display text-xl font-semibold">{editingId ? "Editar metadados demonstrativos" : "Cadastro seguro de cartões"}</h2>
+					{editingId ? <form className="mt-4 grid gap-4" onSubmit={saveCard}>
 						<label className="grid gap-1.5 text-sm font-semibold" htmlFor="card-holder">Nome impresso no cartão
 							<input id="card-holder" required maxLength={100} value={card.holder} onChange={event => setCard({...card, holder:event.target.value.toUpperCase()})} className={inputClass} />
 						</label>
-						{!editingId && <label className="grid gap-1.5 text-sm font-semibold" htmlFor="card-number">Número do cartão
-							<input id="card-number" required inputMode="numeric" autoComplete="cc-number" value={card.number} onChange={event => setCard({...card, number:formatCardNumber(event.target.value)})} className={inputClass} placeholder="0000 0000 0000 0000" />
-							<span className="text-xs font-normal text-[#758098]">Digite apenas os números; a formatação é automática.</span>
-						</label>}
 						<div className="grid gap-4 sm:grid-cols-2">
 							<label className="grid gap-1.5 text-sm font-semibold" htmlFor="card-expiry">Validade
 								<input id="card-expiry" required inputMode="numeric" autoComplete="cc-exp" value={card.expiry} onChange={event => setCard({...card, expiry:formatCardExpiry(event.target.value)})} className={inputClass} placeholder="MM/AA" />
@@ -158,12 +141,12 @@ function PaymentMethodsPage() {
 								</select>
 							</label>
 						</div>
-						<p role="note" className="rounded-lg border border-[#f1dfae] bg-[#fff9e9] px-3 py-2.5 text-xs leading-5 text-[#785713]">Protótipo de pagamento: somente bandeira, quatro últimos dígitos e validade são guardados. Não informe cartão real.</p>
+						<p role="note" className="rounded-lg border border-[#f1dfae] bg-[#fff9e9] px-3 py-2.5 text-xs leading-5 text-[#785713]">Esses dados são apenas metadados demonstrativos; não representam um cartão tokenizado pelo provedor.</p>
 						<div className="flex flex-wrap gap-3">
-							<button type="submit" disabled={saving} className="min-h-11 rounded-lg bg-[#6250b5] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? "Salvando..." : editingId ? "Salvar alterações" : "Cadastrar cartão"}</button>
-							{editingId && <button type="button" onClick={() => {setCard(blankCard); setEditingId("");}} className="min-h-11 rounded-lg border border-[#d9dee8] px-4 text-sm font-semibold">Cancelar</button>}
+							<button type="submit" disabled={saving} className="min-h-11 rounded-lg bg-[#6250b5] px-5 py-2 text-sm font-semibold text-white disabled:opacity-60">{saving ? "Salvando..." : "Salvar metadados"}</button>
+							<button type="button" onClick={() => {setCard(blankCard); setEditingId("");}} className="min-h-11 rounded-lg border border-[#d9dee8] px-4 text-sm font-semibold">Cancelar</button>
 						</div>
-					</form>
+					</form> : <p role="note" className="mt-4 rounded-lg border border-[#f1dfae] bg-[#fff9e9] px-4 py-3 text-sm leading-6 text-[#785713]">Não informe número de cartão nem CVV. O formulário de cadastro será disponibilizado quando houver checkout hospedado ou tokenização pelo provedor.</p>}
 				</section>
 			</div>
 		</main>
