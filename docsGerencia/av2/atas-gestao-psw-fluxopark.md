@@ -7,7 +7,7 @@
 - Comentários sem relação com o projeto não foram incluídos.
 
 **Membros do grupo:**
-- Gestão: Ana Clara, Beatriz, Juan, Manuela e Maria Luiza.
+- Gestão: Ana Clara, Beatriz, Juan, Manuela e Maria Luisa.
 - PSW: Daniel, Fernando, Ricardo e Walter.
 
 **Linha do plano de comunicação comprovada:** plano, seção 7.4, "Equipe de gestão e equipe PSW: tarefa, impedimento, aceite e horas". Também serve como prova do engajamento da PSW (seção 7.3).
@@ -35,7 +35,7 @@
 
 ## Ata P-01 — 05/09/2026 (S3): criação do grupo e apresentação do projeto
 
-**Manifestaram-se:** Beatriz, Ricardo e Fernando. **Membros sem manifestação:** Daniel, Walter, Ana Clara, Manuela e Maria Luiza.
+**Manifestaram-se:** Beatriz, Ricardo e Fernando. **Membros sem manifestação:** Daniel, Walter, Ana Clara, Manuela e Maria Luisa.
 
 **Assunto:** Beatriz criou o grupo, incluiu Fernando, e Fernando incluiu Daniel, Ricardo e Walter. Beatriz pediu à PSW um resumo do trabalho.
 
@@ -110,7 +110,7 @@
 
 ## Ata P-07 — 05/10/2026 (S8): acesso ao repositório; número de telas
 
-**Manifestaram-se:** Ricardo, Beatriz, Juan, Ana Clara, Manuela, Maria Luiza e Fernando.
+**Manifestaram-se:** Ricardo, Beatriz, Juan, Ana Clara, Manuela, Maria Luisa e Fernando.
 
 **O que foi dito:**
 - Ricardo pediu os e-mails da gestão para incluir todos no repositório. Os cinco membros da gestão enviaram.
@@ -120,13 +120,13 @@
 
 ## Ata P-08 — 11 a 13/10/2026 (S8–S9): gestão sem acesso; envio do código
 
-**Manifestaram-se:** Juan, Fernando, Beatriz, Daniel e Maria Luiza.
+**Manifestaram-se:** Juan, Fernando, Beatriz, Daniel e Maria Luisa.
 
 **O que foi dito:**
 - Em 11/10, Juan avisou que a gestão ainda não tinha acesso ao repositório.
 - Em 12/10, Juan reforçou que o acesso era necessário para a entrega daquele dia (Status Report 1). Fernando repetiu que só Daniel adiciona colaboradores.
 - Juan pediu o código em arquivo compactado. Fernando enviou e lembrou que o repositório é público.
-- Daniel enviou os convites em 12/10 e, em 13/10, incluiu Maria Luiza, que tinha ficado de fora.
+- Daniel enviou os convites em 12/10 e, em 13/10, incluiu Maria Luisa, que tinha ficado de fora.
 
 **Resultado:** a gestão recebeu acesso 7 a 8 dias depois do pedido de 05/10.
 
