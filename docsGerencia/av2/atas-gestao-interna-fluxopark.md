@@ -5,7 +5,7 @@
 - Conversas sem relação com o projeto não foram incluídas.
 - O registro original fica guardado pela gestão.
 
-**Membros:** Ana Clara (gerente), Beatriz, Juan, Manuela e Maria Luiza.
+**Membros:** Ana Clara (gerente), Beatriz, Juan, Manuela e Maria Luisa.
 
 **Linhas do plano comprovadas:**
 - seção 7.3, "Equipe de gestão": alinhamento 3 vezes por semana, status toda sexta e revisão cruzada dos artefatos;
@@ -16,7 +16,7 @@
 | Ata | Data | Semana | Assunto | Resultado |
 |---:|---|---|---|---|
 | G-01 | 02/09 | S3 | Composição da equipe | Beatriz pediu ao professor para voltar ao grupo de gestão; ajustado no mesmo dia |
-| G-02 | 04 a 07/09 | S3 | Primeira entrega: caso de negócio e termo de abertura | Beatriz redigiu; Maria Luiza revisou; pedido de revisão a todos |
+| G-02 | 04 a 07/09 | S3 | Primeira entrega: caso de negócio e termo de abertura | Beatriz redigiu; Maria Luisa revisou; pedido de revisão a todos |
 | G-03 | 21/09 | S6 | Requisitos da AV1 repassados | Juan listou o que a AV1 exige e as datas |
 | G-04 | 27 e 28/09 | S6–S7 | Divisão da AV1 por pessoa | Cada membro ficou com uma parte |
 | G-05 | 03 a 05/10 | S7–S8 | Revisão e entrega da AV1 | Juan revisou e entregou em 05/10 |
@@ -27,7 +27,7 @@
 
 ## Ata G-01 — 02/09/2026 (S3): composição da equipe
 
-**Manifestaram-se:** Ana Clara, Manuela, Maria Luiza e Beatriz.
+**Manifestaram-se:** Ana Clara, Manuela, Maria Luisa e Beatriz.
 
 - O professor havia colocado Beatriz em outro grupo da disciplina.
 - O grupo de gestão foi o primeiro a se formar com cinco pessoas, e Beatriz pediu ao professor que a mantivesse nele.
@@ -37,14 +37,14 @@
 
 ## Ata G-02 — 04 a 07/09/2026 (S3): caso de negócio e termo de abertura
 
-**Manifestaram-se:** Juan, Manuela, Ana Clara, Beatriz e Maria Luiza.
+**Manifestaram-se:** Juan, Manuela, Ana Clara, Beatriz e Maria Luisa.
 
 - Em 04/09, Juan avisou que a primeira entrega era na segunda-feira seguinte e perguntou quem conhecia a equipe de PSW. Manuela e Ana Clara já conheciam Ricardo e Daniel.
 - Em 05/09, Beatriz organizou a estrutura do caso de negócio e explicou a diferença entre caso de negócio e termo de abertura.
 - Em 06/09:
   - Beatriz listou os 7 itens pedidos para o termo e propôs tudo em um único documento compartilhado;
   - assumiu o caso de negócio e o termo e terminou às 18h35;
-  - Maria Luiza revisou.
+  - Maria Luisa revisou.
 - Em 07/09, Beatriz pediu revisão de erros a todos e que alguém fizesse o envio.
 
 **Encaminhamentos:** revisão e envio da entrega. **Dono:** não definido na conversa.
@@ -65,7 +65,7 @@
 
 ## Ata G-04 — 27 e 28/09/2026 (S6–S7): divisão da AV1
 
-**Manifestaram-se:** Beatriz, Juan, Ana Clara e Maria Luiza.
+**Manifestaram-se:** Beatriz, Juan, Ana Clara e Maria Luisa.
 
 - Juan explicou que a aula de 28/09 era só para mostrar um rascunho e propôs dividir as partes.
 - Em 28/09, Beatriz registrou a divisão:
@@ -74,7 +74,7 @@
 |---|---|
 | Escopo e EAP | Juan |
 | Rede, prazo, orçamento e cronograma | Beatriz |
-| Partes interessadas, engajamento e cadência | Maria Luiza |
+| Partes interessadas, engajamento e cadência | Maria Luisa |
 | Recursos nos pacotes | Ana Clara |
 | Riscos com resposta e reserva por risco | Manuela |
 
@@ -84,7 +84,7 @@
 
 ## Ata G-05 — 03 a 05/10/2026 (S7–S8): revisão e entrega da AV1
 
-**Manifestaram-se:** Beatriz, Ana Clara, Juan, Maria Luiza e Manuela.
+**Manifestaram-se:** Beatriz, Ana Clara, Juan, Maria Luisa e Manuela.
 
 - **03/10:**
   - Beatriz compartilhou rascunhos dos documentos, gerados com apoio de ferramenta de IA, para cada um conferir e ajustar a sua parte;
@@ -92,10 +92,10 @@
 - **04/10:**
   - houve dúvida sobre usar o mesmo repositório da PSW, como o professor pediu; a gestão pediu acesso à PSW (ata P-06);
   - Juan revisou os documentos e pediu que avisassem de qualquer mudança;
-  - Maria Luiza e Manuela disseram não ter entendido os arquivos; Beatriz explicou que eram rascunhos para conferência.
+  - Maria Luisa e Manuela disseram não ter entendido os arquivos; Beatriz explicou que eram rascunhos para conferência.
 - **05/10:**
   - Ana Clara aprovou o resultado;
-  - Juan confirmou que ninguém queria mudar nada (Maria Luiza e Beatriz) e **entregou a AV1 às 14h06**.
+  - Juan confirmou que ninguém queria mudar nada (Maria Luisa e Beatriz) e **entregou a AV1 às 14h06**.
 
 ## Ata G-06 — 12/10/2026 (S9): Status Report 1
 
@@ -146,7 +146,7 @@
 | Beatriz | 12 | Puxa as tarefas; redigiu caso de negócio, termo e rede/prazo/orçamento/cronograma; organizou a divisão da AV1; 5 commits (14/10) |
 | Ana Clara | 12 | Gerente: aprova as entregas, identifica versões, perguntou à PSW as horas |
 | Juan | 8 | Escopo e EAP; repassa as instruções do professor; revisa, consolida e entrega (AV1, SR1, SR2); faz a ponte com a PSW |
-| Maria Luiza | 7 | Partes interessadas, engajamento e cadência; revisões |
+| Maria Luisa | 7 | Partes interessadas, engajamento e cadência; revisões |
 | Manuela | 4 | Riscos e reserva; versão inicial do SR2; relatou dificuldade com as instruções |
 
 Todos fazem a sua parte quando ela é atribuída: posição **apoiador**, contra o **líder** planejado.
