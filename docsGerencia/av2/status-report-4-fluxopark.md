@@ -10,7 +10,7 @@
 | **Linha de base** | A aprovada na AV1 (plano, dicionário e termo v2.0), com o plano v2.1 (16/11), ajustada pela M-10 (prazo) e pela SC-06 (escopo). O plano v3.0 (02/12) consolida essa linha de base final |
 | **Mudanças** | **M-10:** M2 em **01/12/2026**, declarada pelo professor em aula. **SC-06:** escopo reduzido; G07 a G11 (parceiros, piloto, usabilidade e relatório do piloto) foram eliminadas do projeto. **SC-01 e SC-02 foram retiradas** pela gestão, porque a PSW manteve o escopo do produto e retomou o trabalho. SC-03 a SC-05, M-01 a M-09 e a nova M-11 seguem sem decisão e vão para a ciência do termo de encerramento |
 | **Patrocinador** | Prof. Diogo Silveira Mendonça |
-| **Elaborado por** | Equipe de gestão: Ana Clara (gerente), Beatriz, Juan, Manuela e Maria Luiza |
+| **Elaborado por** | Equipe de gestão: Ana Clara (gerente), Beatriz, Juan, Manuela e Maria Luisa |
 | **Evidências** | Histórico do repositório da PSW (github.com/DanDezerto/FluxoPark, 31 commits, consultado em 02/12); código e manuais do último commit; demonstração final de 01/12; atas P-01 a P-14 e G-01 a G-07; correção da AV1; SR1 a SR3 |
 
 ## 1. Respostas às perguntas do controle
@@ -48,7 +48,7 @@
 | 01/12 | Ricardo | Implementa fluxo demonstrativo de pagamentos | Simulador com estados pendente, pago, falha e expiração em 15 minutos; QR Pix fictício; manual de operação atualizado |
 | 01/12 | Daniel | PRs #5 e #6 | Integração das *branches* de Daniel e Ricardo na principal, antes da demonstração |
 
-Walter não tem nenhum commit no projeto.
+Walter não tem nenhum commit no projeto e trancou o curso. A data do trancamento não ficou registrada.
 
 **Escolha de banco sem pedido de mudança (M-11).** O plano e o termo previam MongoDB. A PSW usou PostgreSQL com Prisma. Fernando informou a troca à gestão em 23/11 (P-12), mas ninguém abriu pedido de mudança: nem a PSW, nem a gestão. A troca não muda o critério de aceite, porque os dados persistem e o frontend não acessa o banco. O termo de encerramento pede a ratificação.
 
@@ -101,29 +101,29 @@ Walter não tem nenhum commit no projeto.
 
 ### 4.2 Cronograma das atividades, situação final
 
-As datas reais saem dos commits e das entregas. "Executou" mostra quem fez, quando é diferente do responsável planejado.
+As datas reais saem dos commits e das entregas. "Responsável" é quem presta contas do pacote no plano (seção 5.7); "Executou" mostra os autores dos commits que entregaram a atividade. Walter aparece como responsável de D05, D08, D13 e D15, mas não tem nenhum commit: essas atividades foram feitas pelos colegas. O commit de Daniel de 06/10 ("Pending changes exported from your codespace") mexe em quase todas as telas do M1, então a autoria de D04 a D09 é compartilhada.
 
 | ID | Atividade | Responsável | Início plan. | Fim plan. | Início real | Fim real | Executou | Situação final |
 |---|---|---|---|---|---|---|---|---|
-| D01 | Protótipo HTML e CSS | Ana Clara | 17/08 | 30/08 | 15/09 | 06/10 | PSW | Parcial: telas existem, sem aprovação registrada |
+| D01 | Protótipo HTML e CSS | Ana Clara | 17/08 | 30/08 | 15/09 | 06/10 | Daniel (telas HTML, 15/09) | Parcial: telas existem, sem aprovação registrada |
 | D02 | Modelo de dados e contratos | Ana Clara | 24/08 | 30/08 | 03/10 | 21/11 | Fernando | **Verificada**: o mesmo `db.json` serviu ao mock e foi importado para a API |
-| D03 | React e `json-server` | Fernando | 31/08 | 06/09 | 03/10 | 06/10 | — | **Aceita pelo professor** |
-| D04 | Painel do parceiro | Fernando | 31/08 | 13/09 | 03/10 | — | — | Parcial: sem remoção de estacionamento na tela e sem reservas recebidas |
-| D05 | Perfis de acesso | Walter | 07/09 | 20/09 | — | 06/10 | — | **Verificada** no SR1 |
-| D06 | Busca e comparação | Ricardo | 14/09 | 27/09 | 03/10 | 30/11 | Daniel | Parcial: busca perto do destino; sem disponibilidade na lista |
-| D07 | Reserva e pagamento simulado | Daniel | 21/09 | 04/10 | 03/10 | 06/10 | — | **Aceita pelo professor**; fluxo refeito em 01/12 |
-| D08 | Avaliação e histórico | Walter | 28/09 | 11/10 | 05/10 | — | — | Parcial: histórico sim, avaliação não |
-| D09 | Fluxos no `json-server` | Ricardo | 05/10 | 11/10 | — | 06/10 | — | **Aceita pelo professor** |
-| D10 | Demonstrar o M1 | Daniel | 05/10 | 11/10 | 06/10 | 06/10 | — | Parcial: sem roteiro nem limitações; superada pelo M2 |
+| D03 | React e `json-server` | Fernando | 31/08 | 06/09 | 03/10 | 06/10 | Fernando | **Aceita pelo professor** |
+| D04 | Painel do parceiro | Fernando | 31/08 | 13/09 | 03/10 | — | Ricardo e Daniel | Parcial: sem remoção de estacionamento na tela e sem reservas recebidas |
+| D05 | Perfis de acesso | Walter | 07/09 | 20/09 | — | 06/10 | Ricardo e Daniel | **Verificada** no SR1 |
+| D06 | Busca e comparação | Ricardo | 14/09 | 27/09 | 03/10 | 30/11 | Fernando, Ricardo e Daniel | Parcial: busca perto do destino; sem disponibilidade na lista |
+| D07 | Reserva e pagamento simulado | Daniel | 21/09 | 04/10 | 03/10 | 06/10 | Fernando, Ricardo e Daniel | **Aceita pelo professor**; fluxo refeito em 01/12 |
+| D08 | Avaliação e histórico | Walter | 28/09 | 11/10 | 05/10 | — | Ricardo e Daniel | Parcial: histórico sim, avaliação não |
+| D09 | Fluxos no `json-server` | Ricardo | 05/10 | 11/10 | — | 06/10 | Fernando, Ricardo e Daniel | **Aceita pelo professor** |
+| D10 | Demonstrar o M1 | Daniel | 05/10 | 11/10 | 06/10 | 06/10 | PSW, na AV1 | Parcial: sem roteiro nem limitações; superada pelo M2 |
 | **M1** | **Frontend aceito** | Patrocinador | — | 11/10 | — | correção da AV1 | — | **Aceito em parte** (3 de 7 pacotes e a base técnica) |
-| D11 | Express e banco | Fernando | 12/10 | 18/10 | 19/11 | 21/11 | — | **Verificada** (PostgreSQL, M-11) |
+| D11 | Express e banco | Fernando | 12/10 | 18/10 | 19/11 | 21/11 | Fernando | **Verificada** (PostgreSQL, M-11) |
 | D12 | APIs de estacionamento, vaga e perfis | Ricardo | 12/10 | 25/10 | 21/11 | 30/11 | Fernando e Daniel | **Verificada** |
 | D13 | API de busca e reserva | Walter / Daniel | 19/10 | 01/11 | 21/11 | 30/11 | Fernando e Daniel | Parcial: sem checagem de conflito no servidor e sem trava de 90% |
 | D14 | Frontend na API própria | Daniel | 19/10 | 01/11 | 19/11 | 01/12 | Fernando e Daniel | **Verificada** |
 | D15 | Gateway em *sandbox* | Walter | 26/10 | 08/11 | 01/12 | 01/12 | Ricardo | Parcial: só o simulador, no modo arquivo |
 | D16 | Cancelamento automático | Daniel | 02/11 | 08/11 | 21/11 | — | Fernando | Parcial: o job conclui reservas vencidas, mas não cancela por tolerância |
-| D17 | API de avaliações | Fernando | 02/11 | 08/11 | 21/11 | 21/11 | — | Parcial: API pronta, sem tela e sem média na busca |
-| D18 | Integrar e demonstrar | Daniel | 02/11 | 08/11 | 29/11 | 01/12 | — | **Verificada**: demonstrada em 01/12 |
+| D17 | API de avaliações | Fernando | 02/11 | 08/11 | 21/11 | 21/11 | Fernando | Parcial: API pronta, sem tela e sem média na busca |
+| D18 | Integrar e demonstrar | Daniel | 02/11 | 08/11 | 29/11 | 01/12 | Daniel | **Verificada**: demonstrada em 01/12 |
 | G01 | Caso de negócio e termo | Ana Clara | 17/08 | 30/08 | 05/09 | 04/10 | — | **Concluída** |
 | G02 | Escopo, EAP, dicionário e requisitos | Ana Clara | 24/08 | 13/09 | 28/09 | 16/11 | — | **Concluída** |
 | G03 | Cronograma e orçamento | Ana Clara | 07/09 | 27/09 | 28/09 | 04/10 | — | **Concluída** |
@@ -298,13 +298,13 @@ O projeto encerra, então não há estimativa para terminar: o custo final é o 
 | Daniel | PSW | 54 h | 85,7 h | +31,7 h | 5 h por semana de S1 a S13 (65 h) + 20,7 h de S14 a S16 |
 | Fernando | PSW | 54 h | 77,3 h | +23,3 h | 45,5 h declaradas + 31,8 h de S14 a S16 |
 | Ricardo | PSW | 54 h | 63,9 h | +9,9 h | 45,5 h declaradas + 18,4 h de S14 a S16 |
-| Walter | PSW | 54 h | 0 h | −54 h | Não participou do projeto |
+| Walter | PSW | 54 h | 0 h | −54 h | Não participou do projeto e trancou o curso |
 | **Subtotal PSW** | | **216 h** | **226,9 h** | **+10,9 h** | |
 | Ana Clara | Gestão | 27,2 h | 40 h | +12,8 h | 2,5 h fora da aula × 16 semanas |
 | Beatriz | Gestão | 27,2 h | 40 h | +12,8 h | 2,5 h fora da aula × 16 semanas |
 | Juan | Gestão | 27,2 h | 40 h | +12,8 h | 2,5 h fora da aula × 16 semanas |
 | Manuela | Gestão | 27,2 h | 40 h | +12,8 h | 2,5 h fora da aula × 16 semanas |
-| Maria Luiza | Gestão | 27,2 h | 40 h | +12,8 h | 2,5 h fora da aula × 16 semanas |
+| Maria Luisa | Gestão | 27,2 h | 40 h | +12,8 h | 2,5 h fora da aula × 16 semanas |
 | **Subtotal gestão** | | **136 h** | **200 h** | **+64 h** | |
 
 ## 5. Partes interessadas: posição planejada contra posição final
@@ -319,7 +319,7 @@ As classificações seguem as da aula: desinformado, resistente, neutro, apoiado
 | Daniel | Responsável por 1.4.4, 1.4.7 e 1.6 | Busca pelo Google, segurança (JWT, *hash* e 403), integração das *branches* e demonstração. Nenhuma mensagem no período | **Líder** | Comunicou só pelo repositório |
 | Fernando | Responsável por 1.3, 1.4.1 e D11 | Migração para o Express e integração com o PostgreSQL; relatou o andamento em 23/11 e declarou a versão final em 02/12 (9 mensagens, P-12 e P-14) | **Líder** | Informou a troca de banco, mas sem pedido de mudança (M-11) |
 | Ricardo | Responsável por 1.4.3, 1.4.6 e 1.5.1 | Simulador de pagamento e QR Pix fictício, assumindo a parte de Walter (D15); confirmou a entrega em 01/12 (4 mensagens, P-12 e P-13) | **Apoiador** | — |
-| **Walter** | Responsável por 1.4.2, 1.4.5, 1.5.3 e 1.5.5 | Nenhum commit e nenhuma mensagem no projeto | **Neutro** | A parte dele foi absorvida pelos colegas |
+| **Walter** | Responsável por 1.4.2, 1.4.5, 1.5.3 e 1.5.5 | Nenhum commit e nenhuma mensagem no projeto; trancou o curso | **Neutro** até sair | A parte dele foi absorvida pelos colegas |
 | Estacionamentos parceiros | Apoiador: termo de adesão até a S6 | Nenhum contato | **Desinformado** | **Saiu do escopo** (SC-06): a equipe desistiu dos parceiros nesta fase |
 | Motoristas | Apoiador: usabilidade nas S2–S4 e S11–S12 | Nenhuma sessão | **Desinformado** | **Saiu do escopo** (SC-06): a demonstração não ficou pronta a tempo de testes com usuários |
 | Provedor de pagamento | Neutro | Nenhum contato; ficou só o simulador | Neutro (posição planejada) | Encerrado (RT01) |
@@ -354,7 +354,7 @@ Nenhum risco fica aberto. O desfecho de cada um volta como lição no termo de e
 | RT04 | Código com IA defeituoso ou não explicável | **Ocorreu em parte** | Um *merge* feito por outro aluno (PR #5); nenhuma revisão por par registrada | Achados Q-31 e Q-32 | Encerrado |
 | RT05 | Reserva simultânea exige retrabalho | **Aberto até o fim, não testado** | Conferência de conflito só no navegador | Risco de corrida fica como limitação (Q-32) | Encerrado como limitação |
 | RG01 | Nenhum parceiro aceita o piloto | **Ocorreu** em 21/09 | A contingência virou decisão de escopo: a equipe desistiu dos parceiros nesta fase (SC-06) | Sem piloto; metas de negócio fora desta fase | Fechado pela SC-06 |
-| RG02 | Aluno abaixo da carga | **Ocorreu** | Walter nunca participou; os colegas absorveram a parte dele | 54 h planejadas sem hora | Encerrado |
+| RG02 | Aluno abaixo da carga | **Ocorreu** | Walter nunca participou e trancou o curso; os colegas absorveram a parte dele | 54 h planejadas sem hora | Encerrado |
 | RG03 | Pedido fora da EAP | **Ocorreu** | M-01 a M-09 e M-11 registradas, sem decisão | Vão para ratificação na ciência do termo | Encerrado |
 | RG04 | Artefato da AV1 rejeitado | **Não ocorreu** | Mitigação feita | Linha de base aprovada | Encerrado (SR3) |
 | RG05 | Decisão do patrocinador atrasa | **Ocorreu** | Pedidos com prazo no SR2 e no SR3, sem resposta escrita; a PSW resolveu o impasse com entrega e a equipe reduziu o escopo | SC-01 e SC-02 retiradas; SC-06 adotada; as demais na ciência | Encerrado |
@@ -426,7 +426,7 @@ Nenhuma questão fica aberta como feita. Cada uma está fechada, convertida em l
 | Q-12 | Reserva não avançava | **Fechada** |
 | Q-13 | Atraso no caminho crítico | **Fechada**: M2 demonstrado em 01/12, com escopo parcial |
 | Q-14 | Custo acima do planejado | **Fechada como lição** (L-02): custo final de 426,9 h, +2,6% sobre a linha de base ajustada e dentro do orçamento total |
-| Q-15 | Sem hora apontada | **Fechada**: Daniel passa a 5 h por semana; Walter não participou; lição L-02 |
+| Q-15 | Sem hora apontada | **Fechada**: Daniel passa a 5 h por semana; Walter não participou e trancou o curso; lição L-02 |
 | Q-16 | PSW abaixo da carga | **Fechada**: a PSW retomou em 19/11; Walter fica registrado em RG02 |
 | Q-17 | 35 h sem atividade identificada | **Fechada como lição**: horas sem valor |
 | Q-18 | Backend bloqueado pela regra do aceite do M1 | **Fechada**: a correção da AV1 valeu como aceite parcial do M1 (SC-02 retirada) |
@@ -467,14 +467,14 @@ Nenhuma questão fica aberta como feita. Cada uma está fechada, convertida em l
 | # | Ação | Dono | Prazo | Situação | Efeito |
 |---:|---|---|---|---|---|
 | 1 | Síntese ao professor por e-mail, com D1 a D6 | Ana Clara | 17/11 | Sem registro | Decisões sem resposta escrita |
-| 2 | Contato direto com Walter | Ana Clara | 17/11 | Sem registro de resposta | Walter não participou |
+| 2 | Contato direto com Walter | Ana Clara | 17/11 | Sem registro de resposta | Walter não participou e trancou o curso |
 | 3 | Avisar a PSW que o escopo dependia da D1 | Juan | 17/11 | Superada | A PSW manteve o escopo; SC-01 retirada |
 | 4 | Reunião conjunta com transcrição | Juan e Ana Clara | 18/11 | Não feita | O acompanhamento foi feito pelo repositório e por 3 conversas no grupo (P-12 a P-14) |
 | 5 | Iniciar D11 | Fernando | 18/11 | **Feita em 19/11** | Backend começou; D11 concluída em 21/11 |
 | 6 | Investigar a perda de reservas (Q-23) | Ricardo | 20/11 | **Superada** | A troca do `json-server` pelo PostgreSQL eliminou o defeito |
 | 7 | Revisão cruzada da seção 9 do plano | Manuela | 18/11 | Sem registro | — |
 | 8 | Apontamento semanal por pessoa e atividade | Todos | 20/11 e 27/11 | **Não feita** | Horas de S14 a S16 só pelos commits (Q-36) |
-| 9 | Atualizar matriz de engajamento e riscos | Maria Luiza e Ana Clara | 20/11 e 27/11 | **Feita neste relatório** | Seções 5 e 7 |
+| 9 | Atualizar matriz de engajamento e riscos | Maria Luisa e Ana Clara | 20/11 e 27/11 | **Feita neste relatório** | Seções 5 e 7 |
 | 10 | Alinhamento da gestão 2 vezes por semana, com ata | Ana Clara | A partir de 17/11 | Sem ata registrada | — |
 | 11 | Sem retorno de Walter, comunicar e redistribuir | Ana Clara | 20/11 | **Feita em parte**: a redistribuição aconteceu (D15 com Ricardo) | O comunicado ao patrocinador não tem registro |
 | 12 | Congelar o escopo e demonstrar | Daniel | 29/11 e 01/12 | **Feita**: demonstração em 01/12 | O congelamento só ocorreu no próprio dia (último commit às 19h26) |
