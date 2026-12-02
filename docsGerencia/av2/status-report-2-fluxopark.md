@@ -10,7 +10,7 @@
 | **Linha de base** | Aprovada na AV1: declaração do escopo, EAP e cronograma em [plano-de-projeto-fluxopark.md](plano-de-projeto-fluxopark.md) v2.0; [dicionário da EAP](dicionario-eap-fluxopark.md) v2.0; orçamento na seção 6.4 do plano |
 | **Mudanças aprovadas** | **M-10:** o M2 passa de 08/11/2026 para **01/12/2026** (terça da S16), limite rígido por causa do fim do período letivo. Só a data do M2 muda; escopo e orçamento (540 h) seguem os da AV1. M-01 a M-09 aguardam decisão, então nessas partes vale o plano original (inclusive React com Redux e mapa com OpenStreetMap/Leaflet) |
 | **Patrocinador** | Prof. Diogo Silveira Mendonça |
-| **Elaborado por** | Equipe de gestão: Ana Clara (gerente), Beatriz, Juan, Manuela e Maria Luiza |
+| **Elaborado por** | Equipe de gestão: Ana Clara (gerente), Beatriz, Juan, Manuela e Maria Luisa |
 
 ## Respostas às três perguntas
 
@@ -342,7 +342,7 @@ O plano não divide as horas da gestão por pessoa, porque os papéis ainda não
 | Beatriz | GPTI | 52 h | 47,6 h | 55 h | +7,4 h | 20 h | — |
 | Juan | GPTI | 52 h | 47,6 h | 55 h | +7,4 h | 20 h | — |
 | Manuela | GPTI | 52 h | 47,6 h | 55 h | +7,4 h | 20 h | — |
-| Maria Luiza | GPTI | 52 h | 47,6 h | 55 h | +7,4 h | 20 h | — |
+| Maria Luisa | GPTI | 52 h | 47,6 h | 55 h | +7,4 h | 20 h | — |
 | **Subtotal gestão** | | **260 h** | **238 h** | **275 h** | **+37 h** | **100 h** | **204 h** |
 | **Total** | | **476 h** | **437 h** | **429 h** | **−8 h** | **180 h** | **376 h** |
 
@@ -450,7 +450,7 @@ Confirmar se a PSW volta às 5 h por semana do calendário, que é a premissa da
 | 3 | Reestimar o esforço restante de cada atividade, de baixo para cima, cada um pelos seus pacotes, para substituir a regra "planejado − VA" | Daniel, Fernando, Ricardo e Walter | 09/11/2026 |
 | 4 | Começar o apontamento semanal por pessoa e por ID de atividade (plano, seção 8), a partir da S12 | Ana Clara (consolida); as 9 pessoas apontam | 09/11/2026 (primeira planilha, referente à S12) |
 | 5 | Registrar a M-10 com a data de aprovação do patrocinador | Ana Clara | 05/11/2026 |
-| 6 | Completar G02 (um exemplo por regra) e G04 (plano de qualidade) | Equipe de gestão: Beatriz, Juan, Manuela e Maria Luiza | 13/11/2026 |
+| 6 | Completar G02 (um exemplo por regra) e G04 (plano de qualidade) | Equipe de gestão: Beatriz, Juan, Manuela e Maria Luisa | 13/11/2026 |
 | 7 | Registrar formalmente o aceite parcial do M1 (pacote 1.1.3) | Ana Clara | 05/11/2026 |
 | 8 | Iniciar D11 (Express e MongoDB), que abre o caminho crítico da opção C | Fernando | 06/11/2026 (S12) |
 | 9 | Reverificar os pacotes do M1 corrigidos e atualizar o registro de questões | Ana Clara | A cada entrega da PSW |
