@@ -8,7 +8,7 @@
 | **Patrocinador** | Prof. Diogo Silveira Mendonça (CEFET/RJ) |
 | **Gerente do projeto** | Ana Clara dos Santos Morais |
 | **Equipe de gestão** | Ana Clara dos Santos Morais, Beatriz Manhães, Juan Mendes, Manuela Ribeiro e Maria Luisa Santiago |
-| **Equipe de desenvolvimento (PSW)** | Daniel Rimes, Fernando Barbosa, Ricardo Franco e Walter dos Santos |
+| **Equipe de desenvolvimento (PSW)** | Daniel Rimes, Fernando Barbosa e Ricardo Franco. Walter dos Santos fazia parte da equipe, não participou do projeto e trancou o curso |
 | **Período** | 17/08/2026 a 02/12/2026 (S1 a S16). Demonstração final em 01/12/2026 |
 | **Base da conferência** | Termo de abertura v2.0 (04/10), dicionário da EAP e plano de projeto na versão final 3.0 (02/12), com a M-10 (prazo) e a SC-06 (escopo) incorporadas; Status Reports 1 a 4; repositório da PSW no commit `fbb346b` (01/12, 19h26) |
 | **Atividade da EAP** | G12 (pacote 1.7.5): planejada com 16 h; realizada com 12,5 h fora da aula |
@@ -143,7 +143,7 @@ A linha de base de custos foi ajustada pela SC-06: as atividades caem de 476 h p
 **Como as horas da PSW foram medidas:** ninguém apontou horas por atividade.
 - **Carga regular:** Fernando e Ricardo a 3,5 h por semana, como declararam, e Daniel a 5 h por semana, a carga do calendário.
 - **S14 a S16:** vale o maior valor entre a carga regular e a estimativa pelo volume dos commits (1 h a cada 100 linhas alteradas, sem arquivos gerados, e 0,5 h por *merge*). Os commits foram poucos, mas grandes: só "Integração com Banco de Dados" tem 1.943 linhas contadas.
-- **Walter:** sem hora, porque não participou.
+- **Walter:** sem hora, porque não participou e trancou o curso.
 
 **Como as horas da gestão foram medidas:** cada pessoa tinha 5 h semanais, mas 2 ou 3 h eram de aula da disciplina. O custo conta só as horas fora da aula, 2,5 h por pessoa por semana em média. A capacidade do plano também incluía a aula, então a comparação com o planejado fica um pouco favorável à gestão.
 
@@ -176,7 +176,7 @@ O índice sozinho não fecha a conta. O custo ficou perto da linha de base, mas 
 | **Prazo** | O M2 saiu na data da M-10: a PSW trabalhou fora da aula na reta final | O backend começou 38 dias atrasado: a regra do aceite do M1 e a falta de ritmo fora da aula travaram o início. Não sobrou folga; o último commit entrou às 19h26 do dia da demonstração |
 | **Custo** | O desembolso foi zero, e o custo ficou dentro do orçamento total: tudo rodou em camada gratuita, e a contingência cobriu quase todo o desvio | O custo passou 2,6% da linha de base ajustada: a PSW passou do calendário na reta final sem replanejamento, e a gestão passou do previsto em G06. Sem apontamento, o custo só foi reconstituído no fim, e o SR3 ainda contava as horas de aula |
 | **Qualidade** | Os dois defeitos críticos do SR3 foram fechados: a troca do `json-server` pelo PostgreSQL acabou com a perda de dados | Dois defeitos novos chegaram ao fim (Q-31 e Q-32): só um *merge* foi feito por outro aluno, e nenhuma revisão por par foi registrada |
-| **Recursos** | Fernando, Daniel e Ricardo cobriram a parte de Walter: Ricardo assumiu o pagamento | Walter não participou, e ninguém apontou horas por atividade: o problema foi visto no SR2 e não teve resposta formal, e a carga de Daniel só foi definida no encerramento |
+| **Recursos** | Fernando, Daniel e Ricardo cobriram a parte de Walter: Ricardo assumiu o pagamento | Walter não participou e trancou o curso, e ninguém apontou horas por atividade: o problema foi visto no SR2 e não teve resposta formal, e a carga de Daniel só foi definida no encerramento |
 | **Comunicações** | As entregas ao patrocinador saíram todas nas datas: a gestão fez revisão cruzada antes de cada uma. Na reta final, a PSW respondeu à gestão em até 3 minutos e avisou quando o produto ficou pronto (atas P-12 a P-14) | Decisões sem resposta escrita: as decisões iam enterradas em relatórios longos. O canal com a PSW continuou informal, e a troca de banco chegou como aviso, não como pedido de mudança (P-12) |
 | **Partes interessadas** | A PSW passou de neutra a líder: a oferta de redução de escopo em 16/11 provocou o compromisso da equipe | Parceiros e motoristas nunca foram contatados e saíram do escopo; a matriz de engajamento não foi revista nas S6, S8 e S12, quando a saída deles poderia ter sido decidida |
 | **Riscos** | O RT02 (contrato do mock) não ocorreu: o mesmo `db.json` serviu ao mock e à API, como previa a resposta | 9 das 17 ameaças ocorreram, e nenhuma contingência foi executada por completo: os gatilhos eram vistos, mas não escalados no dia. RG01 virou redução de escopo, não resposta |
@@ -262,7 +262,7 @@ Nenhum risco fica aberto.
 | RT04 Código com IA defeituoso | Ocorreu em parte (Q-31, Q-32) | RG08 Dado pessoal real | Não ocorreu |
 | RT05 Reserva simultânea | Não testado; limitação (Q-32) | RN01 PSW não trabalha fora da aula | Não ocorreu |
 | RG01 Sem parceiro | Ocorreu; fechado pela SC-06 | RN02 Decisão D1 tarde | Ocorreu, sem efeito |
-| RG02 Aluno abaixo da carga | Ocorreu; Walter não participou | RN03 Perda de reservas na demonstração | Não ocorreu |
+| RG02 Aluno abaixo da carga | Ocorreu; Walter não participou e trancou o curso | RN03 Perda de reservas na demonstração | Não ocorreu |
 | RG03 Pedido fora da EAP | Ocorreu; M-01 a M-09 e M-11 na P-02 | RN04 Mapa não demonstrável | Não ocorreu |
 | RG04 Artefato da AV1 rejeitado | Não ocorreu | OP01 e OP02 | OP01 não ocorreu; OP02 aproveitada em parte |
 
@@ -309,7 +309,7 @@ Encerrar o uso desses serviços libera o compromisso. É o que a P-04 faz.
 |---|---|---|
 | Fernando Barbosa e Ricardo Franco (PSW) | Sem pendência | Na ciência deste termo |
 | Daniel Rimes (PSW) | Preso pelas pendências P-03 e P-04 | Ao concluir as duas |
-| Walter dos Santos (PSW) | Não participou do projeto | Registrado; nada a liberar |
+| Walter dos Santos (PSW) | Não participou do projeto e trancou o curso | Já desligado; nada a liberar |
 | Ana Clara dos Santos Morais (gerente) | Presa pela P-01 e pelo acompanhamento da P-02 | Na ciência deste termo |
 | Beatriz Manhães (gestão) | Presa pela pendência P-05 | Ao concluí-la |
 | Juan Mendes, Manuela Ribeiro e Maria Luisa Santiago (gestão) | Sem pendência | Na ciência deste termo |
@@ -325,7 +325,7 @@ Hora gasta depois da ciência sai do projeto. A pendência nomeada é o único m
 - **Beatriz:** redigiu o termo, o caso de negócio, a rede, o cronograma e o orçamento, e publicou os documentos da AV1 no repositório.
 - **Juan:** fez o escopo e a EAP, revisou e entregou todos os documentos ao patrocinador e fez a ponte com a PSW.
 - **Manuela:** fez os riscos, a reserva e a primeira versão do SR2.
-- **Maria Luiza:** fez as partes interessadas e a cadência de comunicação, além das revisões.
+- **Maria Luisa:** fez as partes interessadas e a cadência de comunicação, além das revisões.
 - **Ana Clara:** coordenou a gestão e aprovou cada entrega.
 
 ## 11. O arquivo da próxima equipe
