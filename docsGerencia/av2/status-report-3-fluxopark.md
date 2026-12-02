@@ -10,7 +10,7 @@
 | **Linha de base** | A aprovada na AV1 (plano, dicionário e termo v2.0). O plano v2.1 (16/11) só completa G02 e G04 e não muda escopo, prazo nem custo |
 | **Mudanças aprovadas** | **M-10:** M2 em **01/12/2026**, declarada pelo professor em aula; é limite rígido pelo fim do período letivo. M-01 a M-09 continuam sem decisão, então vale o plano original nessas partes |
 | **Patrocinador** | Prof. Diogo Silveira Mendonça |
-| **Elaborado por** | Equipe de gestão: Ana Clara (gerente), Beatriz, Juan, Manuela e Maria Luiza |
+| **Elaborado por** | Equipe de gestão: Ana Clara (gerente), Beatriz, Juan, Manuela e Maria Luisa |
 | **Evidências** | [Atas gestão–PSW](atas-gestao-psw-fluxopark.md) (P-01 a P-11); [atas da gestão](atas-gestao-interna-fluxopark.md) (G-01 a G-07); histórico do repositório da PSW (consultado em 16/11); correção da AV1 da PSW feita pelo professor |
 
 ## 1. Respostas às perguntas do controle
@@ -264,7 +264,7 @@ Em todas as linhas os índices ficam abaixo de 0,5 e a ENT passa de 540 h.
 | Beatriz | Gestão | 52 h | 65 h | +13 h | 10 h |
 | Juan | Gestão | 52 h | 65 h | +13 h | 10 h |
 | Manuela | Gestão | 52 h | 65 h | +13 h | 10 h |
-| Maria Luiza | Gestão | 52 h | 65 h | +13 h | 10 h |
+| Maria Luisa | Gestão | 52 h | 65 h | +13 h | 10 h |
 | **Subtotal gestão** | | **260 h** | **325 h** | **+65 h** | **50 h** |
 
 O planejado da gestão foi dividido igualmente entre as cinco pessoas, porque o plano não tem papéis individuais.
@@ -292,7 +292,7 @@ A posição planejada é a situação desejada da matriz do plano (seção 7.2),
 | Beatriz | Executa a sua parte | Puxou as tarefas da AV1; redigiu termo, caso de negócio, rede, prazo e orçamento; 5 commits (14/10) | Apoiador | — | — |
 | Juan | Executa a sua parte | Escopo e EAP; revisa e entrega AV1, SR1, SR2 e SR3; ponte com a PSW (P-06, P-08, P-11) | Apoiador | — | Avisar a PSW que o escopo depende da D1 (17/11) |
 | Manuela | Executa a sua parte | Riscos e reserva; versão inicial do SR2 (G-07) | Apoiador | Relatou dificuldade com as instruções | Revisar a seção 9 do plano (18/11) |
-| Maria Luiza | Executa a sua parte | Partes interessadas e cadência; revisões (G-02, G-05) | Apoiador | Relatou dificuldade com os arquivos | Atualizar a matriz de engajamento (20/11) |
+| Maria Luisa | Executa a sua parte | Partes interessadas e cadência; revisões (G-02, G-05) | Apoiador | Relatou dificuldade com os arquivos | Atualizar a matriz de engajamento (20/11) |
 | **Equipe PSW** | Líder: planejamento semanal, revisão de código, avisa impedimentos, M2 demonstrável | M1 entregue em 06/10 (3 de 7 pacotes aceitos pelo professor). **Nenhum commit de código desde 06/10.** Avisou antes da AV1 que o painel do parceiro não ficaria pronto (P-06). Em 16/11, a gestão ofereceu negociar com o professor a redução do escopo; a PSW, por Fernando, **não aceitou por enquanto** e disse que vai retomar o trabalho nesta semana. Daniel, Ricardo e Walter não responderam (P-11) | **Neutro** desde a AV1 | Saiu do ritmo: só tempo de aula e só 2 de 4 respondem | Reunião conjunta com transcrição e plano das duas semanas (Juan e Ana Clara, 18/11) |
 | Daniel | Apoiador/líder; responsável por 1.4.4, 1.4.7 e 1.6 | 12 commits até 13/10, nota 92 na AV1; depois, só mensagens sobre o repositório (P-08, P-10); fechou o repositório sem aviso em 14/11; não declarou horas | **Neutro** | Sem código e sem resposta às perguntas de horas e andamento | Pedir horas e o plano do banco de dados (Juan, 18/11) |
 | Fernando | Apoiador/líder; responsável por 1.3, 1.4.1 e D11 | 4 commits (03 a 06/10), nota 88; **quem mais responde** (39 mensagens); declarou horas; prometeu trabalhar nesta semana | **Apoiador** | Sem commits desde 06/10 | Confirmar o início de D11 (18/11) |
@@ -533,7 +533,7 @@ Cancelar as atividades de parceiros, piloto e usabilidade (anexo A).
 | 6 | Investigar a perda de reservas (Q-23) | Ricardo | 20/11 |
 | 7 | Revisão cruzada da seção 9 do plano | Manuela | 18/11 |
 | 8 | Apontamento semanal por pessoa e por atividade, em planilha compartilhada | Todos; Ana Clara consolida | 20/11 e 27/11 |
-| 9 | Atualizar a matriz de engajamento e o registro de riscos | Maria Luiza e Ana Clara | 20/11 e 27/11 |
+| 9 | Atualizar a matriz de engajamento e o registro de riscos | Maria Luisa e Ana Clara | 20/11 e 27/11 |
 | 10 | Alinhamento da gestão de 15 min, 2 vezes por semana, com ata | Ana Clara | A partir de 17/11 |
 | 11 | Sem retorno de Walter, comunicar o patrocinador e redistribuir | Ana Clara | 20/11 |
 | 12 | Congelar o escopo do M2, reverificar e preparar a demonstração | Daniel; gestão verifica | 29/11; demonstração em 01/12 |
