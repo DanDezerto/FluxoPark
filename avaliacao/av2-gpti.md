@@ -40,3 +40,5 @@ São 5 pontos do termo de abertura, 4 das seis áreas, 4 do que ficou de fora, 5
 A seção 1 marca cada objetivo como cumprido, cumprido em parte, retirado ou não cumprido, com a causa. A SC-06 registra a saída dos parceiros. A seção 4 traz previsto, realizado e a causa do desvio. A seção 11 lista os documentos no estado final. As lições da seção 6 têm fato com data, causa e o que muda. A seção 12 tem a coluna Assinatura do patrocinador, em branco.
 
 Os dois pontos ficam na linha de riscos da seção 5. Nove das 17 ameaças ocorreram, e nenhuma contingência foi executada por completo.
+
+**Conferência com o código.** A limitação de não criar reserva pela tela no modo PostgreSQL, declarada no termo, foi confirmada na execução. Já o requisito de que cada perfil execute só o que a matriz permite aparece como atendido, com base em verificação no código, e a execução mostrou falha: um parceiro criou vaga na unidade de outro e, alterando a própria conta, passou a editar essa unidade. Critério de acesso se aceita com teste executado, tentando a ação proibida com outro usuário.
